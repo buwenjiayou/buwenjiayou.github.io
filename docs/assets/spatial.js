@@ -429,7 +429,7 @@
                 return;
             }
             frameCount += 1;
-            const elapsed = (now - t0) * 0.00062;
+            const elapsed = (now - t0) * 0.000434;
 
             const targetDark = document.documentElement.dataset.theme === "dark" ? 1.0 : 0.0;
             darkMix += (targetDark - darkMix) * 0.1;
@@ -454,13 +454,13 @@
             }
 
             for (let i = 0; i < TRAIL_LEN; i += 1) {
-                trailData[i * 3 + 2] *= 0.955;
+                trailData[i * 3 + 2] *= 0.968;
             }
-            ptr.energy *= 0.98;
+            ptr.energy *= 0.986;
 
             if (wave.amp > 0.002) {
-                wave.r += 0.016;
-                wave.amp *= 0.962;
+                wave.r += 0.0112;
+                wave.amp *= 0.973;
             } else {
                 wave.amp = 0;
             }
