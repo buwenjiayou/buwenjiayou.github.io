@@ -19,11 +19,11 @@
     --text-secondary: #475569;
     --text-tertiary: #64748b;
 
-    --glass-bg: rgba(255, 255, 255, 0.60);
-    --glass-bg-elevated: rgba(255, 255, 255, 0.80);
-    --glass-bg-subtle: rgba(255, 255, 255, 0.46);
-    --glass-hover: rgba(255, 255, 255, 0.86);
-    --glass-border: rgba(255, 255, 255, 0.82);
+    --glass-bg: rgba(255, 255, 255, 0.54);
+    --glass-bg-elevated: rgba(255, 255, 255, 0.74);
+    --glass-bg-subtle: rgba(255, 255, 255, 0.44);
+    --glass-hover: rgba(255, 255, 255, 0.80);
+    --glass-border: rgba(255, 255, 255, 0.84);
     --glass-hairline: rgba(15, 23, 42, 0.075);
     --glass-highlight: inset 0 1px 0 0 rgba(255, 255, 255, 0.96), inset 0 -1px 0 0 rgba(255, 255, 255, 0.4);
 
@@ -38,7 +38,7 @@
     --accent-soft: rgba(37, 99, 235, 0.10);
     --accent-border: rgba(37, 99, 235, 0.26);
     --accent-gradient: linear-gradient(135deg, #2563eb 0%, #3b82f6 48%, #06b6d4 100%);
-    --like-gradient: linear-gradient(135deg, #f43f5e 0%, #fb7185 52%, #f97316 100%);
+    --like-gradient: linear-gradient(135deg, #e11d48 0%, #f43f5e 52%, #ea580c 100%);
     --hero-title-gradient: linear-gradient(112deg, #0f172a 0%, #1d4ed8 28%, #0ea5e9 52%, #6366f1 76%, #0f172a 100%);
 
     --spotlight-color: rgba(59, 130, 246, 0.13);
@@ -73,11 +73,11 @@ html[data-theme="dark"] {
     --text-secondary: #94a3b8;
     --text-tertiary: #64748b;
 
-    --glass-bg: rgba(13, 20, 36, 0.56);
-    --glass-bg-elevated: rgba(19, 29, 50, 0.78);
+    --glass-bg: rgba(11, 17, 32, 0.50);
+    --glass-bg-elevated: rgba(16, 25, 46, 0.72);
     --glass-bg-subtle: rgba(255, 255, 255, 0.052);
-    --glass-hover: rgba(24, 36, 62, 0.78);
-    --glass-border: rgba(255, 255, 255, 0.115);
+    --glass-hover: rgba(22, 34, 60, 0.72);
+    --glass-border: rgba(255, 255, 255, 0.125);
     --glass-hairline: rgba(255, 255, 255, 0.075);
     --glass-highlight: inset 0 1px 0 0 rgba(255, 255, 255, 0.18), inset 0 -1px 0 0 rgba(255, 255, 255, 0.04);
 
@@ -194,7 +194,14 @@ img {
     width: 100%;
     height: 100%;
     display: block;
-    opacity: 0.92;
+    opacity: 1;
+}
+
+html.webgl-active .spatial-orb,
+html.webgl-active .spatial-grid {
+    opacity: 0;
+    animation: none;
+    transition: opacity 0.6s ease;
 }
 
 .spatial-orb {
@@ -650,40 +657,24 @@ html[data-theme="dark"] .theme-toggle .icon-moon {
     min-height: 468px;
 }
 
-/* Subtle decorative concentric orbital light rings inside Hero */
+/* Sculptural ambient prism sheen inside Hero (replaces dashed HUD rings) */
 .hero-orbital-rings {
     position: absolute;
-    right: -120px;
-    top: -110px;
-    width: 380px;
-    height: 380px;
+    right: -90px;
+    top: -90px;
+    width: 360px;
+    height: 360px;
     border-radius: 50%;
-    border: 1px solid var(--glass-hairline);
+    background: radial-gradient(
+        circle at 38% 38%,
+        rgba(56, 189, 248, 0.16) 0%,
+        rgba(99, 102, 241, 0.11) 42%,
+        transparent 72%
+    );
+    filter: blur(22px);
     pointer-events: none;
     z-index: 0;
-    opacity: 0.85;
-    animation: ringSpin 36s linear infinite;
-}
-
-.hero-orbital-rings::before {
-    content: "";
-    position: absolute;
-    inset: 44px;
-    border-radius: 50%;
-    border: 1px dashed var(--accent-border);
-    opacity: 0.55;
-}
-
-.hero-orbital-rings::after {
-    content: "";
-    position: absolute;
-    top: 50%;
-    left: -4px;
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--accent);
-    box-shadow: 0 0 14px 3px var(--accent);
+    opacity: 0.9;
 }
 
 @keyframes ringSpin {
@@ -1405,10 +1396,16 @@ html[data-theme="dark"] .theme-toggle .icon-moon {
 }
 
 .section-count {
-    color: var(--text-tertiary);
+    color: var(--text-secondary);
     font-size: 13.5px;
-    font-weight: 560;
+    font-weight: 580;
     font-variant-numeric: tabular-nums;
+}
+
+html[data-theme="dark"] .section-count,
+html[data-theme="dark"] .site-footer {
+    color: rgba(226, 232, 240, 0.84);
+    text-shadow: 0 1px 10px rgba(0, 0, 0, 0.55);
 }
 
 .filter-pills {
@@ -2612,13 +2609,22 @@ html[data-theme="dark"] .prose :not(pre) > code {
     overflow: hidden;
 }
 
-.fx-particle {
+.fx-optical-ring {
     position: absolute;
-    width: 6px;
-    height: 6px;
+    width: 76px;
+    height: 76px;
+    margin-left: -38px;
+    margin-top: -38px;
     border-radius: 50%;
     pointer-events: none;
+    border: 1.5px solid rgba(96, 165, 250, 0.72);
+    box-shadow: 0 0 22px rgba(56, 189, 248, 0.28), inset 0 0 14px rgba(139, 92, 246, 0.22);
     will-change: transform, opacity;
+}
+
+.fx-optical-ring.is-like {
+    border-color: rgba(251, 113, 133, 0.82);
+    box-shadow: 0 0 24px rgba(244, 63, 94, 0.34), inset 0 0 14px rgba(251, 146, 60, 0.25);
 }
 
 .lightbox-backdrop {

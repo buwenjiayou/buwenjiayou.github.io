@@ -35,7 +35,9 @@
         }, 2100);
     }
 
-    /* 2. Micro-Particle Starlight Burst FX */
+    let triggerShaderDroplet = null;
+
+    /* 2. VisionOS Optical Refraction Halo & Shader Droplet Coupling */
     function ensureBurstLayer() {
         let layer = document.getElementById("fxBurstLayer");
         if (!layer) {
@@ -50,42 +52,25 @@
 
     function spawnParticleBurst(clientX, clientY, mode) {
         if (reducedMotion || !clientX || !clientY) return;
-        const layer = ensureBurstLayer();
-        const palettes = {
-            like: ["#f43f5e", "#fb7185", "#f97316", "#fda4af", "#fbbf24"],
-            accent: ["#3b82f6", "#06b6d4", "#8b5cf6", "#60a5fa", "#34d399"]
-        };
-        const colors = palettes[mode] || palettes.accent;
-        const count = mode === "like" ? 14 : 11;
-
-        for (let i = 0; i < count; i += 1) {
-            const p = document.createElement("span");
-            p.className = "fx-particle";
-            const size = 4 + Math.random() * 4.5;
-            const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.45;
-            const dist = 26 + Math.random() * 38;
-            const dx = Math.cos(angle) * dist;
-            const dy = Math.sin(angle) * dist - 6;
-            const color = colors[i % colors.length];
-
-            p.style.width = `${size.toFixed(1)}px`;
-            p.style.height = `${size.toFixed(1)}px`;
-            p.style.left = `${clientX - size / 2}px`;
-            p.style.top = `${clientY - size / 2}px`;
-            p.style.background = color;
-            p.style.boxShadow = `0 0 10px ${color}`;
-            layer.appendChild(p);
-
-            const anim = p.animate(
-                [
-                    { transform: "translate3d(0, 0, 0) scale(0.5)", opacity: 1 },
-                    { transform: `translate3d(${(dx * 0.7).toFixed(1)}px, ${(dy * 0.7).toFixed(1)}px, 0) scale(1.15)`, opacity: 0.92, offset: 0.45 },
-                    { transform: `translate3d(${dx.toFixed(1)}px, ${(dy + 10).toFixed(1)}px, 0) scale(0)`, opacity: 0 }
-                ],
-                { duration: 520 + Math.random() * 180, easing: "cubic-bezier(0.16, 1, 0.3, 1)" }
-            );
-            anim.onfinish = () => p.remove();
+        if (typeof triggerShaderDroplet === "function") {
+            triggerShaderDroplet(clientX, clientY, mode === "like" ? 1.15 : 0.85);
         }
+        const layer = ensureBurstLayer();
+        const ring = document.createElement("span");
+        ring.className = mode === "like" ? "fx-optical-ring is-like" : "fx-optical-ring";
+        ring.style.left = `${clientX.toFixed(1)}px`;
+        ring.style.top = `${clientY.toFixed(1)}px`;
+        layer.appendChild(ring);
+
+        const anim = ring.animate(
+            [
+                { transform: "scale(0.18)", opacity: 0.92 },
+                { transform: "scale(0.82)", opacity: 0.52, offset: 0.55 },
+                { transform: "scale(1.28)", opacity: 0 }
+            ],
+            { duration: 560, easing: "cubic-bezier(0.16, 1, 0.3, 1)" }
+        );
+        anim.onfinish = () => ring.remove();
     }
 
     /* 3. Clipboard Copy Utility */
@@ -157,7 +142,7 @@
         showToast(next === "dark" ? "已切换至深空暗色外观" : "已切换至日光浅色外观");
     };
 
-    /* 5. Interactive Silk Aurora & Starlight Constellation Canvas */
+    /* 5. Real-Time WebGL GLSL 3D Liquid Silk & Chromatic Caustic Refraction Shader */
     function initInteractiveSpatialCanvas() {
         if (reducedMotion) return;
         const container = document.querySelector(".spatial-canvas");
@@ -166,212 +151,333 @@
         const canvas = document.createElement("canvas");
         canvas.className = "interactive-stage-canvas";
         canvas.setAttribute("aria-hidden", "true");
+
+        const gl = canvas.getContext("webgl", {
+            alpha: false,
+            antialias: false,
+            depth: false,
+            stencil: false,
+            powerPreference: "high-performance",
+            preserveDrawingBuffer: false
+        }) || canvas.getContext("experimental-webgl");
+
+        if (!gl) return;
+
+        const vertSrc = `
+            attribute vec2 a_pos;
+            void main() {
+                gl_Position = vec4(a_pos, 0.0, 1.0);
+            }
+        `;
+
+        const highp = gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT);
+        const precisionDecl = (highp && highp.precision > 0) ? "precision highp float;" : "precision mediump float;";
+
+        const fragSrc = `
+            ${precisionDecl}
+            uniform vec2 u_res;
+            uniform float u_time;
+            uniform float u_dark;
+            uniform vec3 u_pointer;
+            uniform vec3 u_trail[8];
+            uniform vec2 u_vel[8];
+            uniform vec4 u_wave;
+
+            vec3 mod289v3(vec3 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
+            vec2 mod289v2(vec2 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
+            vec3 permute(vec3 x) { return mod289v3(((x * 34.0) + 1.0) * x); }
+
+            float snoise(vec2 v) {
+                const vec4 C = vec4(0.211324865405187, 0.366025403784439, -0.577350269189626, 0.024390243902439);
+                vec2 i = floor(v + dot(v, C.yy));
+                vec2 x0 = v - i + dot(i, C.xx);
+                vec2 i1 = (x0.x > x0.y) ? vec2(1.0, 0.0) : vec2(0.0, 1.0);
+                vec4 x12 = x0.xyxy + C.xxzz;
+                x12.xy -= i1;
+                i = mod289v2(i);
+                vec3 p = permute(permute(i.y + vec3(0.0, i1.y, 1.0)) + i.x + vec3(0.0, i1.x, 1.0));
+                vec3 m = max(0.5 - vec3(dot(x0, x0), dot(x12.xy, x12.xy), dot(x12.zw, x12.zw)), 0.0);
+                m = m * m;
+                m = m * m;
+                vec3 x = 2.0 * fract(p * C.www) - 1.0;
+                vec3 h = abs(x) - 0.5;
+                vec3 ox = floor(x + 0.5);
+                vec3 a0 = x - ox;
+                m *= 1.79284291400159 - 0.85373472095314 * (a0 * a0 + h * h);
+                vec3 g;
+                g.x = a0.x * x0.x + h.x * x0.y;
+                g.yz = a0.yz * x12.xz + h.yz * x12.yw;
+                return 130.0 * dot(m, g);
+            }
+
+            vec2 warpSpace(vec2 p) {
+                vec2 wp = p;
+                for (int i = 0; i < 8; i++) {
+                    float energy = u_trail[i].z;
+                    if (energy > 0.002) {
+                        vec2 d = p - u_trail[i].xy;
+                        float falloff = exp(-dot(d, d) * 13.5) * energy;
+                        wp -= u_vel[i] * falloff * 0.92;
+                    }
+                }
+                if (u_wave.w > 0.002) {
+                    vec2 dw = p - u_wave.xy;
+                    float dist = length(dw);
+                    float packet = exp(-pow((dist - u_wave.z) * 10.5, 2.0)) * sin((dist - u_wave.z) * 26.0);
+                    wp -= (dw / (dist + 0.001)) * packet * u_wave.w * 0.045;
+                }
+                return wp;
+            }
+
+            vec3 evalSilk(vec2 p, float t) {
+                vec2 q = vec2(
+                    snoise(p * 0.68 + vec2(t * 0.11, -t * 0.08)),
+                    snoise(p * 0.68 + vec2(-t * 0.09, t * 0.12) + 4.7)
+                );
+                vec2 r = vec2(
+                    snoise(p * 1.12 + 1.38 * q + vec2(1.7, t * 0.15)),
+                    snoise(p * 1.12 + 1.38 * q + vec2(8.3, -t * 0.13))
+                );
+                float base = snoise(p * 0.92 + 1.28 * r);
+                float satin = sin(base * 3.35 + q.x * 2.1 - t * 0.32);
+                float h = satin * 0.52 + base * 0.48;
+                return vec3(h, q.x, r.y);
+            }
+
+            void main() {
+                float minDim = min(u_res.x, u_res.y);
+                vec2 p = (gl_FragCoord.xy - 0.5 * u_res) / minDim;
+                vec2 wp = warpSpace(p);
+                float t = u_time;
+
+                float eps = 0.011;
+                vec3 s0 = evalSilk(wp, t);
+                vec3 sx = evalSilk(wp + vec2(eps, 0.0), t);
+                vec3 sy = evalSilk(wp + vec2(0.0, eps), t);
+
+                float h = s0.x;
+                float gx = (sx.x - h) / eps;
+                float gy = (sy.x - h) / eps;
+
+                vec3 N = normalize(vec3(-gx * 0.52, -gy * 0.52, 1.0));
+                vec3 V = vec3(0.0, 0.0, 1.0);
+                vec3 L1 = normalize(vec3(-0.48, 0.62, 0.78));
+                vec3 L2 = normalize(vec3(u_pointer.x - p.x, u_pointer.y - p.y, 0.58));
+
+                float diff1 = clamp(dot(N, L1) * 0.5 + 0.5, 0.0, 1.0);
+                float spec1 = pow(max(dot(N, normalize(L1 + V)), 0.0), 26.0);
+
+                float ptrDist = length(u_pointer.xy - p);
+                float ptrGlow = exp(-ptrDist * ptrDist * 3.4) * u_pointer.z;
+                float spec2 = pow(max(dot(N, normalize(L2 + V)), 0.0), 18.0) * ptrGlow;
+
+                float fresnel = pow(1.0 - max(dot(N, V), 0.0), 2.3);
+                float slope = clamp(length(vec2(gx, gy)) * 0.34, 0.0, 1.0);
+                float caustic = pow(1.0 - min(abs(s0.x * 1.45), 1.0), 6.0) * (0.45 + 0.55 * slope);
+
+                // Thin-film chromatic dispersion spectrum
+                vec3 prism = 0.5 + 0.5 * cos(6.28318 * (vec3(0.02, 0.35, 0.68) + h * 0.42 + s0.y * 0.28 + fresnel * 0.65));
+
+                // Daylight Sculpted Pearl & Glacier Sapphire Silk
+                vec3 lightBase = vec3(0.935, 0.955, 0.988);
+                vec3 lightSapphire = vec3(0.765, 0.855, 0.992);
+                vec3 lightCyan = vec3(0.775, 0.922, 0.992);
+                vec3 lightIris = vec3(0.865, 0.835, 0.988);
+
+                vec3 colLight = mix(lightBase, lightSapphire, smoothstep(-0.65, 0.75, h) * 0.72);
+                colLight = mix(colLight, lightCyan, smoothstep(-0.4, 0.85, s0.y) * 0.46);
+                colLight = mix(colLight, lightIris, smoothstep(-0.3, 0.9, s0.z) * 0.38);
+                colLight *= (0.94 + 0.09 * diff1);
+                colLight += vec3(1.0) * (spec1 * 0.30 + caustic * 0.16);
+                colLight += mix(vec3(0.45, 0.68, 1.0), prism, 0.55) * (spec2 * 0.34 + fresnel * 0.15 + ptrGlow * 0.08);
+
+                // Midnight Deep Obsidian & Bioluminescent Cobalt-Cyan Caustics
+                vec3 darkBase = vec3(0.012, 0.020, 0.048);
+                vec3 darkCobalt = vec3(0.038, 0.105, 0.258);
+                vec3 darkTeal = vec3(0.028, 0.172, 0.298);
+                vec3 darkViolet = vec3(0.095, 0.058, 0.225);
+
+                vec3 colDark = mix(darkBase, darkCobalt, smoothstep(-0.65, 0.82, h) * 0.76);
+                colDark = mix(colDark, darkTeal, smoothstep(-0.30, 0.88, s0.y) * 0.46);
+                colDark = mix(colDark, darkViolet, smoothstep(-0.20, 0.94, s0.z) * 0.42);
+                colDark *= (0.82 + 0.28 * diff1);
+                colDark += mix(vec3(0.30, 0.60, 0.96), prism, 0.40) * (spec1 * 0.36 + caustic * 0.21 + fresnel * 0.18);
+                colDark += mix(vec3(0.36, 0.78, 0.98), prism, 0.50) * (spec2 * 0.50 + ptrGlow * 0.11);
+
+                vec3 col = mix(colLight, colDark, u_dark);
+
+                // Soft optical vignette & anti-banding dither
+                float vig = smoothstep(1.45, 0.25, length(p * vec2(0.78, 0.92)));
+                col = mix(col * (u_dark > 0.5 ? 0.76 : 0.965), col, vig);
+                float dither = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
+                col += (dither - 0.5) / 255.0;
+
+                gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+            }
+        `;
+
+        function compileShader(type, source) {
+            const sh = gl.createShader(type);
+            if (!sh) return null;
+            gl.shaderSource(sh, source);
+            gl.compileShader(sh);
+            if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+                gl.deleteShader(sh);
+                return null;
+            }
+            return sh;
+        }
+
+        const vs = compileShader(gl.VERTEX_SHADER, vertSrc);
+        const fs = compileShader(gl.FRAGMENT_SHADER, fragSrc);
+        if (!vs || !fs) return;
+
+        const prog = gl.createProgram();
+        if (!prog) return;
+        gl.attachShader(prog, vs);
+        gl.attachShader(prog, fs);
+        gl.linkProgram(prog);
+        if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return;
+
         container.insertBefore(canvas, container.firstChild);
+        document.documentElement.classList.add("webgl-active");
 
-        const ctx = canvas.getContext("2d");
-        if (!ctx) return;
+        gl.useProgram(prog);
+        const quad = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, quad);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]), gl.STATIC_DRAW);
 
-        let width = 0;
-        let height = 0;
-        let dpr = 1;
-        let time = 0;
+        const aPos = gl.getAttribLocation(prog, "a_pos");
+        gl.enableVertexAttribArray(aPos);
+        gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
 
-        const pointer = { x: -9999, y: -9999, tx: -9999, ty: -9999, active: false };
-        const ripples = [];
-        const nodes = [];
+        const uRes = gl.getUniformLocation(prog, "u_res");
+        const uTime = gl.getUniformLocation(prog, "u_time");
+        const uDark = gl.getUniformLocation(prog, "u_dark");
+        const uPointer = gl.getUniformLocation(prog, "u_pointer");
+        const uTrail = gl.getUniformLocation(prog, "u_trail[0]");
+        const uVel = gl.getUniformLocation(prog, "u_vel[0]");
+        const uWave = gl.getUniformLocation(prog, "u_wave");
+
+        let cssW = 1;
+        let cssH = 1;
+        let renderScale = 0.85;
 
         function resize() {
-            width = window.innerWidth;
-            height = window.innerHeight;
-            dpr = Math.min(window.devicePixelRatio || 1, 2);
-            canvas.width = Math.floor(width * dpr);
-            canvas.height = Math.floor(height * dpr);
-            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-            const targetCount = width < 680 ? 22 : 40;
-            while (nodes.length < targetCount) {
-                nodes.push({
-                    x: Math.random() * width,
-                    y: Math.random() * height,
-                    vx: (Math.random() - 0.5) * 0.36,
-                    vy: (Math.random() - 0.5) * 0.36,
-                    r: 1.3 + Math.random() * 1.9,
-                    phase: Math.random() * Math.PI * 2
-                });
-            }
-            if (nodes.length > targetCount) nodes.length = targetCount;
+            cssW = Math.max(1, window.innerWidth);
+            cssH = Math.max(1, window.innerHeight);
+            // Adaptive internal resolution: silky smooth 60fps even on 4K displays
+            const rawDpr = window.devicePixelRatio || 1;
+            renderScale = cssW > 1600 ? Math.min(rawDpr, 1.0) : Math.min(rawDpr, 1.25);
+            canvas.width = Math.floor(cssW * renderScale);
+            canvas.height = Math.floor(cssH * renderScale);
+            gl.viewport(0, 0, canvas.width, canvas.height);
         }
 
         resize();
         window.addEventListener("resize", resize, { passive: true });
 
+        function toShaderSpace(clientX, clientY) {
+            const minDim = Math.min(cssW, cssH);
+            return [
+                (clientX - 0.5 * cssW) / minDim,
+                (0.5 * cssH - clientY) / minDim
+            ];
+        }
+
+        const TRAIL_LEN = 8;
+        const trailData = new Float32Array(TRAIL_LEN * 3);
+        const velData = new Float32Array(TRAIL_LEN * 2);
+        let trailHead = 0;
+
+        const ptr = { x: 0, y: 0, tx: 0, ty: 0, lx: 0, ly: 0, energy: 0, hasMoved: false };
+        const wave = { x: 0, y: 0, r: 0, amp: 0 };
+
+        triggerShaderDroplet = function (clientX, clientY, strength) {
+            const [sx, sy] = toShaderSpace(clientX, clientY);
+            wave.x = sx;
+            wave.y = sy;
+            wave.r = 0.01;
+            wave.amp = strength || 1.0;
+        };
+
         window.addEventListener("pointermove", (e) => {
-            pointer.tx = e.clientX;
-            pointer.ty = e.clientY;
-            if (!pointer.active) {
-                pointer.x = e.clientX;
-                pointer.y = e.clientY;
-                pointer.active = true;
+            const [sx, sy] = toShaderSpace(e.clientX, e.clientY);
+            ptr.tx = sx;
+            ptr.ty = sy;
+            if (!ptr.hasMoved) {
+                ptr.x = sx;
+                ptr.y = sy;
+                ptr.lx = sx;
+                ptr.ly = sy;
+                ptr.hasMoved = true;
             }
+            ptr.energy = Math.min(1.0, ptr.energy + 0.25);
         }, { passive: true });
 
         window.addEventListener("pointerdown", (e) => {
-            if (ripples.length < 4) {
-                ripples.push({ x: e.clientX, y: e.clientY, r: 4, alpha: 0.42 });
-            }
+            triggerShaderDroplet(e.clientX, e.clientY, 0.95);
         }, { passive: true });
 
-        function drawSilkRibbon(isDark, yRatio, amp, freq, speed, colorStops) {
-            ctx.save();
-            ctx.beginPath();
-            const baseY = height * yRatio;
-            const steps = 28;
-            for (let s = 0; s <= steps; s += 1) {
-                const x = (width * s) / steps;
-                const distToMouse = pointer.active ? Math.abs(x - pointer.x) : 9999;
-                const mousePull = pointer.active && distToMouse < 340
-                    ? ((1 - distToMouse / 340) * (pointer.y - baseY) * 0.16)
-                    : 0;
-                const y = baseY
-                    + Math.sin(s * freq + time * speed) * amp
-                    + Math.cos(s * (freq * 0.6) - time * (speed * 0.8)) * (amp * 0.55)
-                    + mousePull;
-                if (s === 0) ctx.moveTo(x, y);
-                else ctx.lineTo(x, y);
-            }
-            const grad = ctx.createLinearGradient(0, 0, width, 0);
-            grad.addColorStop(0, colorStops[0]);
-            grad.addColorStop(0.5, colorStops[1]);
-            grad.addColorStop(1, colorStops[2]);
-            ctx.strokeStyle = grad;
-            ctx.lineWidth = isDark ? 1.6 : 1.4;
-            ctx.stroke();
-            ctx.restore();
-        }
+        let darkMix = document.documentElement.dataset.theme === "dark" ? 1.0 : 0.0;
+        const t0 = performance.now();
+        let frameCount = 0;
 
-        function tick() {
+        function render(now) {
             if (document.hidden) {
-                window.requestAnimationFrame(tick);
+                window.requestAnimationFrame(render);
                 return;
             }
-            time += 0.014;
-            ctx.clearRect(0, 0, width, height);
+            frameCount += 1;
+            const elapsed = (now - t0) * 0.001;
 
-            const isDark = document.documentElement.dataset.theme === "dark";
+            const targetDark = document.documentElement.dataset.theme === "dark" ? 1.0 : 0.0;
+            darkMix += (targetDark - darkMix) * 0.1;
 
-            if (pointer.active) {
-                pointer.x += (pointer.tx - pointer.x) * 0.11;
-                pointer.y += (pointer.ty - pointer.y) * 0.11;
+            ptr.x += (ptr.tx - ptr.x) * 0.14;
+            ptr.y += (ptr.ty - ptr.y) * 0.14;
+            const vx = ptr.x - ptr.lx;
+            const vy = ptr.y - ptr.ly;
+            ptr.lx = ptr.x;
+            ptr.ly = ptr.y;
+            const speed = Math.hypot(vx, vy);
 
-                // Soft interactive cursor aurora halo
-                const aura = ctx.createRadialGradient(pointer.x, pointer.y, 0, pointer.x, pointer.y, 260);
-                if (isDark) {
-                    aura.addColorStop(0, "rgba(96, 165, 250, 0.12)");
-                    aura.addColorStop(0.5, "rgba(139, 92, 246, 0.05)");
-                    aura.addColorStop(1, "rgba(0, 0, 0, 0)");
-                } else {
-                    aura.addColorStop(0, "rgba(59, 130, 246, 0.10)");
-                    aura.addColorStop(0.5, "rgba(14, 165, 233, 0.045)");
-                    aura.addColorStop(1, "rgba(255, 255, 255, 0)");
-                }
-                ctx.fillStyle = aura;
-                ctx.fillRect(0, 0, width, height);
+            if (speed > 0.0015 && frameCount % 2 === 0) {
+                const b3 = trailHead * 3;
+                const b2 = trailHead * 2;
+                trailData[b3] = ptr.x;
+                trailData[b3 + 1] = ptr.y;
+                trailData[b3 + 2] = Math.min(1.0, speed * 26.0);
+                velData[b2] = Math.max(-0.22, Math.min(0.22, vx * 3.8));
+                velData[b2 + 1] = Math.max(-0.22, Math.min(0.22, vy * 3.8));
+                trailHead = (trailHead + 1) % TRAIL_LEN;
             }
 
-            // Flowing optical silk wave lines
-            if (isDark) {
-                drawSilkRibbon(true, 0.24, 34, 0.28, 0.9, ["rgba(59,130,246,0)", "rgba(96,165,250,0.20)", "rgba(34,211,238,0)"]);
-                drawSilkRibbon(true, 0.56, 42, 0.22, 0.68, ["rgba(139,92,246,0)", "rgba(167,139,250,0.15)", "rgba(59,130,246,0)"]);
+            for (let i = 0; i < TRAIL_LEN; i += 1) {
+                trailData[i * 3 + 2] *= 0.945;
+            }
+            ptr.energy *= 0.975;
+
+            if (wave.amp > 0.002) {
+                wave.r += 0.022;
+                wave.amp *= 0.955;
             } else {
-                drawSilkRibbon(false, 0.24, 34, 0.28, 0.9, ["rgba(37,99,235,0)", "rgba(37,99,235,0.14)", "rgba(14,165,233,0)"]);
-                drawSilkRibbon(false, 0.56, 42, 0.22, 0.68, ["rgba(124,58,237,0)", "rgba(99,102,241,0.11)", "rgba(14,165,233,0)"]);
+                wave.amp = 0;
             }
 
-            // Update & draw constellation micro-nodes
-            const linkDist = width < 680 ? 115 : 150;
-            for (let i = 0; i < nodes.length; i += 1) {
-                const n = nodes[i];
-                n.x += n.vx;
-                n.y += n.vy;
+            gl.uniform2f(uRes, canvas.width, canvas.height);
+            gl.uniform1f(uTime, elapsed);
+            gl.uniform1f(uDark, darkMix);
+            gl.uniform3f(uPointer, ptr.x, ptr.y, ptr.energy);
+            gl.uniform3fv(uTrail, trailData);
+            gl.uniform2fv(uVel, velData);
+            gl.uniform4f(uWave, wave.x, wave.y, wave.r, wave.amp);
 
-                if (pointer.active) {
-                    const dx = pointer.x - n.x;
-                    const dy = pointer.y - n.y;
-                    const d = Math.hypot(dx, dy);
-                    if (d < 200 && d > 1) {
-                        const pull = (1 - d / 200) * 0.016;
-                        n.x += dx * pull;
-                        n.y += dy * pull;
-                    }
-                }
-
-                if (n.x < -20) n.x = width + 20;
-                if (n.x > width + 20) n.x = -20;
-                if (n.y < -20) n.y = height + 20;
-                if (n.y > height + 20) n.y = -20;
-
-                const twinkle = 0.5 + 0.5 * Math.sin(time * 2.2 + n.phase);
-                ctx.beginPath();
-                ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
-                ctx.fillStyle = isDark
-                    ? `rgba(147, 197, 253, ${(0.22 + twinkle * 0.36).toFixed(3)})`
-                    : `rgba(37, 99, 235, ${(0.16 + twinkle * 0.26).toFixed(3)})`;
-                ctx.fill();
-
-                for (let j = i + 1; j < nodes.length; j += 1) {
-                    const m = nodes[j];
-                    const dist = Math.hypot(n.x - m.x, n.y - m.y);
-                    if (dist < linkDist) {
-                        const alpha = (1 - dist / linkDist) * (isDark ? 0.16 : 0.11);
-                        ctx.beginPath();
-                        ctx.moveTo(n.x, n.y);
-                        ctx.lineTo(m.x, m.y);
-                        ctx.strokeStyle = isDark
-                            ? `rgba(125, 211, 252, ${alpha.toFixed(3)})`
-                            : `rgba(59, 130, 246, ${alpha.toFixed(3)})`;
-                        ctx.lineWidth = 0.85;
-                        ctx.stroke();
-                    }
-                }
-
-                if (pointer.active) {
-                    const pDist = Math.hypot(n.x - pointer.x, n.y - pointer.y);
-                    if (pDist < 175) {
-                        const pAlpha = (1 - pDist / 175) * (isDark ? 0.28 : 0.20);
-                        ctx.beginPath();
-                        ctx.moveTo(n.x, n.y);
-                        ctx.lineTo(pointer.x, pointer.y);
-                        ctx.strokeStyle = isDark
-                            ? `rgba(96, 165, 250, ${pAlpha.toFixed(3)})`
-                            : `rgba(37, 99, 235, ${pAlpha.toFixed(3)})`;
-                        ctx.lineWidth = 1;
-                        ctx.stroke();
-                    }
-                }
-            }
-
-            // Click shockwave ripples
-            for (let k = ripples.length - 1; k >= 0; k -= 1) {
-                const rp = ripples[k];
-                rp.r += 4.2;
-                rp.alpha *= 0.94;
-                if (rp.alpha < 0.015) {
-                    ripples.splice(k, 1);
-                    continue;
-                }
-                ctx.beginPath();
-                ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
-                ctx.strokeStyle = isDark
-                    ? `rgba(125, 211, 252, ${rp.alpha.toFixed(3)})`
-                    : `rgba(37, 99, 235, ${(rp.alpha * 0.8).toFixed(3)})`;
-                ctx.lineWidth = 1.4;
-                ctx.stroke();
-            }
-
-            window.requestAnimationFrame(tick);
+            gl.drawArrays(gl.TRIANGLES, 0, 6);
+            window.requestAnimationFrame(render);
         }
 
-        window.requestAnimationFrame(tick);
+        window.requestAnimationFrame(render);
     }
 
     /* 6. Global Proximity 1px Prismatic Rim + 3D Gyroscopic Perspective Tilt */
