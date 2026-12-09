@@ -3,7 +3,7 @@
   <channel>
     <title>布文的博客</title>
     <link>https://blog.buwen.homes/</link>
-    <description>记录学习、研究、项目与生活。</description>
+    <description>记录人工智能探索、科研实践、保研经验与生活系统复盘。</description>
     <copyright>布文的博客</copyright>
     <docs>http://www.rssboard.org/rss-specification</docs>
     <generator>scripts/build_posts.py</generator>

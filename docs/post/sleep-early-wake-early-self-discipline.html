@@ -5,176 +5,89 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="记录一次关于早睡早起、睡眠拖延和保研夏令营状态管理的复盘：真正要战胜的不是一晚游戏，而是被晚睡撬开的整套恶性循环。">
     <link rel="icon" href="../assets/avatar.jpg">
+    <link rel="alternate" type="application/rss+xml" title="布文的博客" href="../rss.xml">
     <title>早睡早起：把人生从恶性循环里救出来 - 布文的博客</title>
     <script>
-        const savedTheme = localStorage.getItem("site-theme") || "light";
-        document.documentElement.dataset.theme = savedTheme;
+        (function () {
+            try {
+                const saved = localStorage.getItem("site-theme");
+                const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+                document.documentElement.dataset.theme = saved || (prefersDark ? "dark" : "light");
+            } catch (_) {
+                document.documentElement.dataset.theme = "light";
+            }
+        })();
     </script>
-    <style>
-        :root {
-            color-scheme: light;
-            --text: #19222d;
-            --muted: #5f6b7a;
-            --soft: rgba(255, 255, 255, 0.78);
-            --softer: rgba(255, 255, 255, 0.46);
-            --border: rgba(255, 255, 255, 0.56);
-            --shadow: 0 24px 70px rgba(42, 55, 82, 0.20);
-        }
-        html[data-theme="dark"] {
-            color-scheme: dark;
-            --text: #eef4ff;
-            --muted: #b9c4d6;
-            --soft: rgba(18, 24, 38, 0.72);
-            --softer: rgba(18, 24, 38, 0.42);
-            --border: rgba(255, 255, 255, 0.16);
-            --shadow: 0 24px 70px rgba(0, 0, 0, 0.34);
-        }
-        * { box-sizing: border-box; }
-        body {
-            min-width: 280px;
-            min-height: 100vh;
-            margin: 0;
-            color: var(--text);
-            font-family: Inter, "SF Pro Display", "Segoe UI", "Microsoft YaHei", Arial, sans-serif;
-            line-height: 1.75;
-            background:
-                linear-gradient(120deg, rgba(238, 246, 255, 0.62), rgba(255, 248, 241, 0.40)),
-                url("https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=2200&q=85") center / cover fixed;
-        }
-        html[data-theme="dark"] body {
-            background:
-                linear-gradient(120deg, rgba(5, 10, 22, 0.72), rgba(23, 29, 48, 0.58)),
-                url("https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=2200&q=85") center / cover fixed;
-        }
-        a { color: inherit; }
-        .site-shell {
-            width: min(920px, calc(100% - 36px));
-            min-height: 100vh;
-            margin: 0 auto;
-            padding: 24px 0 34px;
-        }
-        .topbar, .article {
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            background: var(--soft);
-            box-shadow: var(--shadow);
-            backdrop-filter: blur(18px);
-            -webkit-backdrop-filter: blur(18px);
-        }
-        .topbar {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 18px;
-            min-height: 64px;
-            padding: 12px 16px 12px 18px;
-        }
-        .brand { display: flex; align-items: center; gap: 12px; color: var(--text); text-decoration: none; font-weight: 800; }
-        .nav { display: flex; align-items: center; justify-content: flex-end; gap: 6px; flex-wrap: wrap; }
-        .nav a, .theme-toggle {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            min-height: 38px;
-            padding: 0 12px;
-            border: 1px solid transparent;
-            border-radius: 8px;
-            color: var(--muted);
-            background: transparent;
-            font: inherit;
-            text-decoration: none;
-            cursor: pointer;
-        }
-        .nav a:hover, .theme-toggle:hover { color: var(--text); border-color: var(--border); background: var(--softer); }
-        .article { margin-top: 36px; padding: clamp(24px, 5vw, 56px); }
-        .article h1 { margin: 0; font-size: clamp(34px, 6vw, 62px); line-height: 1.08; }
-        .meta { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 34px; color: var(--muted); font-size: 14px; }
-        .tag { display: inline-flex; min-height: 24px; align-items: center; padding: 0 8px; border: 1px solid var(--border); border-radius: 999px; background: var(--softer); }
-        .article-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: -14px 0 28px; }
-        .download-button, .like-button {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            min-height: 32px;
-            padding: 0 10px;
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            color: var(--text);
-            background: var(--softer);
-            font: inherit;
-            font-size: 13px;
-            font-weight: 700;
-            text-decoration: none;
-            cursor: pointer;
-            transition: transform .16s ease, background .16s ease, color .16s ease, border-color .16s ease;
-        }
-        .like-button:hover { transform: translateY(-1px); }
-        .download-button { color: #fff; border-color: transparent; background: linear-gradient(135deg, #5271ff, #48c6ef); }
-        .like-button.is-liked { color: #fff; border-color: transparent; background: linear-gradient(135deg, #ff6b8b, #ff9a62); }
-        .like-button.is-pulsing { animation: likePulse .34s ease; }
-        @keyframes likePulse {
-            0% { transform: scale(1); }
-            45% { transform: scale(1.06); }
-            100% { transform: scale(1); }
-        }
-        .content { font-size: 17px; }
-        .content h2 { margin-top: 34px; }
-        .content h3 { margin-top: 28px; }
-        .content p { margin: 16px 0 0; }
-        .content img { max-width: 100%; border-radius: 8px; }
-        .content pre { overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; padding: 16px; border-radius: 8px; background: rgba(15, 23, 42, 0.88); color: #f8fafc; }
-        .content code { font-family: "SFMono-Regular", Consolas, monospace; }
-        .content blockquote {
-            margin: 14px 0;
-            padding: 14px 16px;
-            border: 1px solid var(--border);
-            border-left: 4px solid #5271ff;
-            border-radius: 8px;
-            background: var(--softer);
-            color: var(--text);
-            font-size: 16px;
-            line-height: 1.75;
-            overflow-wrap: anywhere;
-            white-space: normal;
-        }
-        footer { margin-top: 24px; color: rgba(255,255,255,.88); text-shadow: 0 1px 12px rgba(0,0,0,.24); font-size: 14px; }
-        @media (max-width: 640px) {
-            .site-shell { width: calc(100% - 18px); padding-top: 14px; }
-            .topbar { align-items: flex-start; flex-direction: column; }
-            .nav { justify-content: flex-start; }
-        }
-    </style>
+    <link rel="stylesheet" href="../assets/spatial.css?v=512b729e">
 </head>
-<body>
-    <div class="site-shell">
-        <header class="topbar">
-            <a class="brand" href="../">
-                <span>布文的博客</span>
-            </a>
-            <nav class="nav">
-                <a href="../">主页</a>
-                <a href="../tag.html">标签</a>
-                <a href="../rss.html">RSS</a>
-                <button class="theme-toggle" type="button" aria-label="切换明暗主题" onclick="toggleTheme()">☀</button>
-            </nav>
-        </header>
-        <article class="article">
-            <h1>早睡早起：把人生从恶性循环里救出来</h1>
-            <div class="meta">
-                <span>2026-07-04</span>
-                <span class="tag">保研</span><span class="tag">生活复盘</span>
-            </div>
-            <div class="article-actions">
-                <button class="like-button" type="button" data-like-slug="sleep-early-wake-early-self-discipline" aria-pressed="false" title="只保存在当前浏览器">点亮这篇</button>
-            </div>
-            <div class="content">
+<body data-root-prefix="../">
+    <div class="reading-progress" aria-hidden="true"><div class="reading-progress-bar" id="readingProgressBar"></div></div>
+    <div class="spatial-canvas" aria-hidden="true">
+        <div class="spatial-orb orb-1"></div>
+        <div class="spatial-orb orb-2"></div>
+        <div class="spatial-orb orb-3"></div>
+        <div class="spatial-orb orb-4"></div>
+        <div class="spatial-grid"></div>
+        <div class="spatial-grain"></div>
+    </div>
+    <div class="site-shell reading-shell">
+        <div class="topbar-wrap">
+            <header class="topbar">
+                <a class="brand" href="../" aria-label="返回首页">
+                    <img class="brand-avatar" src="../assets/avatar.jpg" alt="布文头像">
+                    <span class="brand-title">布文的博客</span>
+                </a>
+                <div class="nav-cluster">
+                    <nav class="nav" aria-label="站点导航">
+                        <a href="../">主页</a>
+                        <a href="../tag.html">标签</a>
+                        <a href="../rss.html">RSS</a>
+                        <a href="https://github.com/buwenjiayou" target="_blank" rel="noopener noreferrer">GitHub<svg class="nav-ext-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7"></path><path d="M7 7h10v10"></path></svg></a>
+                    </nav>
+                    <span class="nav-divider" aria-hidden="true"></span>
+                    <button class="cmdk-trigger" type="button" data-cmdk-open aria-label="打开站内搜索 (Ctrl+K)">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
+                        <span>搜索</span>
+                        <kbd class="cmdk-kbd">⌘K</kbd>
+                    </button>
+                    <button class="theme-toggle" type="button" aria-label="切换明暗主题" onclick="toggleTheme()">
+                        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path><path d="M2 12h2"></path><path d="M20 12h2"></path><path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path></svg>
+                        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg>
+                    </button>
+                </div>
+            </header>
+        </div>
+        <main class="reading-layout">
+            <div>
+                <article class="article-sheet glass-surface">
+                    <header class="article-header">
+                        <a class="article-back" href="../">← 返回主页</a>
+                        <h1>早睡早起：把人生从恶性循环里救出来</h1>
+                        <div class="article-meta-bar">
+                            <time datetime="2026-07-04">2026-07-04</time>
+                            <span class="meta-sep">·</span>
+                            <span>约 12 分钟阅读</span>
+                            <span class="meta-sep">·</span>
+                            <span>4,382 字</span>
+                            <div class="tag-row"><a class="tag-pill" href="../tag.html#%E4%BF%9D%E7%A0%94">#保研</a><a class="tag-pill" href="../tag.html#%E7%94%9F%E6%B4%BB%E5%A4%8D%E7%9B%98">#生活复盘</a></div>
+                        </div>
+                        <div class="article-toolbar">
+                            <button class="action-chip like-button" type="button" data-like-slug="sleep-early-wake-early-self-discipline" aria-pressed="false" title="保存在当前浏览器">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path></svg>
+                        <span class="like-label">点亮这篇</span>
+                    </button><button class="action-chip" type="button" data-share-url="https://blog.buwen.homes/post/sleep-early-wake-early-self-discipline.html">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
+                        <span>分享链接</span>
+                    </button>
+                        </div>
+                    </header>
+                    <div class="prose">
 <p>最近在准备保研夏令营，我提前给自己定了一个很朴素、也很重要的计划：早睡早起。</p>
 <p>这四个字听上去像小学生守则，甚至有点老套。但越到关键阶段，我越发现，它不是鸡汤，不是形式主义，也不是父母口中的“你早点睡”。它几乎是一个人能不能稳定输出、能不能在重要时期守住自己、能不能把一天真正过成一天的底层系统。</p>
 <p>今天这篇文章想写给以后的自己。</p>
 <p>不是为了证明我突然变得多么自律，也不是为了给晚睡贴一个道德标签。恰恰相反，我想把这件事写清楚：为什么我明明知道要早睡，却还是会因为一次“奖励自己”滑进几天的混乱；为什么晚上两点睡并不只是损失几个小时，而是会重新编排第二天的情绪、注意力、学习效率和自我评价；以及以后当我再次站在晚上十点、十一点、十二点这些岔路口时，我应该怎样把自己拉回来。</p>
-<h2>目录</h2>
-<ul><li>一次晚睡如何变成一串晚睡</li><li>晚睡的代价不是夜晚，而是第二天</li><li>睡眠不足会偷偷拿走判断力</li><li>早起，真正拯救的是一天的结构感</li><li>中午睡不着，下午就开始还债</li><li>以后要执行的几条硬规则</li><li>写给未来某个晚上十点半的自己</li><li>参考资料</li></ul>
-<h2>一、一次晚睡如何变成一串晚睡</h2>
+<div class="inline-toc-card"><h2 class="inline-toc-title" id="sec-toc">目录导览</h2><ul><li><a href="#sec-2">一次晚睡如何变成一串晚睡</a></li><li><a href="#sec-3">晚睡的代价不是夜晚，而是第二天</a></li><li><a href="#sec-4">睡眠不足会偷偷拿走判断力</a></li><li><a href="#sec-5">早起，真正拯救的是一天的结构感</a></li><li><a href="#sec-6">中午睡不着，下午就开始还债</a></li><li><a href="#sec-7">以后要执行的几条硬规则</a></li><li><a href="#sec-13">写给未来某个晚上十点半的自己</a></li><li><a href="#sec-14">参考资料</a></li></ul></div>
+<h2 id="sec-2">一、一次晚睡如何变成一串晚睡</h2>
 <p>这次最明显的教训是：恶性循环往往不是从“我彻底摆烂”开始的，而是从“今天高兴，奖励一下自己”开始的。</p>
 <p>比如前几天，我因为入了一个夏令营很开心，觉得自己前段时间也挺辛苦，于是打开游戏奖励自己。本来想玩一会儿，结果越玩越兴奋，越晚越不想停，最后拖到凌晨两点才睡。</p>
 <p>如果这只是一个孤立事件，问题其实不算大。真正可怕的是，晚睡很少只影响一个晚上。它会像推倒第一张牌一样，把后面几天全部带歪。</p>
@@ -184,14 +97,14 @@
 <p>这不是简单的“懒”。这是一个完整的闭环：</p>
 <p>晚睡 -&gt; 晚起 -&gt; 上午荒废 -&gt; 中午睡不着 -&gt; 下午没精神 -&gt; 晚上觉得空虚 -&gt; 用游戏补偿 -&gt; 更晚睡。</p>
 <p>以后我必须记住：真正危险的不是一次两点睡，而是我允许“两点睡”成为第二天的默认轨道。</p>
-<h2>二、晚睡的代价不是夜晚，而是第二天</h2>
+<h2 id="sec-3">二、晚睡的代价不是夜晚，而是第二天</h2>
 <p>过去我容易低估晚睡，因为我总会想：不就是少睡两三个小时吗？明天补回来不就行了吗？</p>
 <p>但睡眠不是银行卡，不能简单地今天欠三小时、明天存三小时就完全抵消。睡眠影响的是整个系统，包括注意力、情绪、反应速度、记忆、食欲、免疫和对冲动的控制。</p>
 <p>美国 CDC 的睡眠建议里，18 到 60 岁成年人每天需要至少 7 小时睡眠。CDC 同时把足够睡眠和更好的情绪、注意力、记忆、心血管健康、代谢状态联系在一起，并建议每天尽量在固定时间睡觉和起床，睡前至少 30 分钟关闭电子设备。</p>
 <p>美国 NIH 下属的 NHLBI 对睡眠不足的描述更直接：睡眠不足会影响学习、专注、反应、决策、解决问题、记忆、情绪管理和适应变化的能力。更扎心的是，NHLBI 还提到，<strong>连续几晚每晚只少睡 1 到 2 小时，人的功能状态就可能像一两天没睡一样受损。</strong></p>
 <p>这句话对我很重要。因为我最容易犯的错不是通宵，而是“每天少一点”。每天晚一点睡，每天晚一点起，每天精神差一点，每天自责一点，最后整个人像被慢慢调低了亮度。</p>
 <p>我以为我只是在晚上偷了一点娱乐时间，其实我是在用第二天的清醒、耐心和判断力还债。</p>
-<h2>三、睡眠不足会偷偷拿走判断力</h2>
+<h2 id="sec-4">三、睡眠不足会偷偷拿走判断力</h2>
 <p>最可怕的是，睡眠不足不只是让人困，<strong>它还会让人变得不善于判断自己有多糟糕。</strong></p>
 <p>Van Dongen 等人在 2003 年发表在 <em>Sleep</em> 上的一项经典实验，把健康成年人分到每晚 4 小时、6 小时、8 小时卧床等条件中，连续观察 14 天。结果显示，连续 14 天每晚只睡 4 小时或 6 小时，会造成累积的、剂量相关的认知表现下降。论文结论中有一个非常适合提醒我的点：每晚睡 6 小时或更少所造成的认知表现损伤，严重时可以接近连续一到两晚完全不睡；而受试者的主观困倦感并不能充分反映他们不断累积的认知下降。</p>
 <p>也就是说，一个人睡少了以后，最先损坏的可能正是“判断我现在状态还行不行”的能力。</p>
@@ -201,7 +114,7 @@
 <p>NHLBI 提到，睡眠不足会让人更难做决定、解决问题、控制情绪和行为。把这句话放到我的生活里，就是：越晚睡，我越需要自控；但越晚睡，我越没有自控。于是我在最弱的时候，要求自己完成最难的事。</p>
 <p>这显然是不合理的。</p>
 <p>所以以后不能把“是否继续玩”这个决定留到十二点。<strong>十二点的我没有资格代表明天的我做决定。</strong></p>
-<h2>四、早起，真正拯救的是一天的结构感</h2>
+<h2 id="sec-5">四、早起，真正拯救的是一天的结构感</h2>
 <p>早起并不是为了感动自己，早起真正重要的地方在于，它给一天建立了结构。</p>
 <p>我一旦早上按时起来，整天就会有一种“我还握得住方向盘”的感觉。上午可以处理最重要的事情，比如夏令营材料、面试准备、文献阅读、专业知识复习。中午也更容易自然犯困，午睡 20 到 30 分钟之后，下午还能重新启动。晚上到了该休息的时候，也更容易接受“今天已经完成了一些事，现在可以收尾了”。</p>
 <p>反过来，如果我早上十点半、十一点才起，心理上会立刻进入一种亏欠感。上午没了，午饭快来了，今天好像还没开始就已经坏掉一半。下午精神差，效率低，自责又增加。到了晚上，我就更容易产生补偿心理：白天没过好，晚上总要找回一点属于自己的时间。</p>
@@ -209,7 +122,7 @@
 <p>2017 年发表在 <em>Scientific Reports</em> 的一项研究观察了 61 名本科生 30 天的睡眠日记，并用睡眠规律指数衡量作息稳定性。研究发现，睡眠更不规律的学生，褪黑素节律更晚，光照节律更弱，睡眠倾向峰值更晚，而且睡眠规律性和学业表现呈正相关。这里最值得我注意的是：规律性本身很重要，它不是睡眠时长的附属品。</p>
 <p>这说明我不能只盯着“今天睡了几个小时”。如果今天两点睡、明天十一点起，后天又想突然变成十一点睡、七点起，大脑和身体并不会立刻配合。它们需要稳定的信号：固定起床时间、白天光照、规律吃饭、晚上减少刺激。</p>
 <p>早起不是孤立行为，它是在告诉身体：新的一天已经开始，请把节律调回来。</p>
-<h2>五、中午睡不着，下午就开始还债</h2>
+<h2 id="sec-6">五、中午睡不着，下午就开始还债</h2>
 <p>这几天还有一个很典型的体验：晚起以后，中午不想睡；中午不睡，下午就完蛋。</p>
 <p>表面看，这是一个午睡问题。实际上，它还是夜晚的问题。</p>
 <p>如果早上起得晚，中午身体的睡眠压力不够，确实很难睡着。但下午又会进入一种尴尬状态：不是困到能立刻睡着，而是清醒得很低质量。脑子像开着，但不灵；人坐在桌前，但注意力漂；想做正事，但每十分钟就想摸手机。</p>
@@ -219,31 +132,31 @@
 <p>以后如果前一天睡晚了，第二天最重要的不是自责，而是尽快止损：</p>
 <ol><li>早上仍然按一个相对固定的时间起床，不要无限补觉。</li><li>起床后尽快接触自然光，洗漱、吃饭、让身体知道白天开始了。</li><li>中午如果困，就睡 20 到 30 分钟；如果睡不着，也闭眼休息，不把手机带上床。</li><li>下午只安排低阻力任务，不幻想自己在睡眠不足时完成高强度突破。</li><li>当晚提前收尾，把恢复节律作为第一任务。</li></ol>
 <p>一次晚睡后的第二天，不应该被定义为“废掉的一天”。它应该被定义为“止血的一天”。</p>
-<h2>六、以后要执行的几条硬规则</h2>
+<h2 id="sec-7">六、以后要执行的几条硬规则</h2>
 <p>写到这里，如果最后只剩一句“以后我要自律”，那这篇文章就没什么用。以后真正需要的是具体规则。</p>
-<h3>1. 固定起床时间优先于固定入睡时间</h3>
+<h3 id="sec-8">1. 固定起床时间优先于固定入睡时间</h3>
 <p>入睡时间有时会受状态影响，但起床时间必须成为锚点。哪怕前一天睡晚了，第二天也不能无限睡到上午快结束，虽然以前我觉得这样很反人类，但是我真的要试一试了。</p>
 <p>不需要一开始就极端，比如立刻要求自己每天六点起。关键是先稳定。比如固定在 7:30 到 8:00 之间起床，连续守住几天，再逐步提前。</p>
 <p>早起的意义不是折磨自己，而是给身体一个每天重复的信号。</p>
-<h3>2. 晚上十点以后不启动高刺激娱乐</h3>
+<h3 id="sec-9">2. 晚上十点以后不启动高刺激娱乐</h3>
 <p>十点之后可以洗澡、整理桌面、听轻音乐、读几页轻松的书、写明天待办，但不启动新游戏，不打开短视频流，不开始任何“再来一局”的东西。</p>
 <p>十点之后的大脑不适合做娱乐决策，只适合执行睡前流程。</p>
-<h3>3. 十二点之后不做补偿性娱乐</h3>
+<h3 id="sec-10">3. 十二点之后不做补偿性娱乐</h3>
 <p>如果因为某些原因拖到了十二点，不能再说“反正已经晚了”。十二点之后的规则只有一条：停止损失。</p>
 <p>这个规则非常重要。很多恶性循环不是因为我十一点没睡，而是因为我在十二点之后自暴自弃。</p>
 <p>以后到了十二点，无论今天过得多差，都不许再用娱乐惩罚明天的自己。</p>
-<h3>4. 睡前流程要像刷牙一样固定</h3>
+<h3 id="sec-11">4. 睡前流程要像刷牙一样固定</h3>
 <p>理想流程可以很简单，但是一定要固定：</p>
 <p>晚上 22:00 结束娱乐和强刺激输入。</p>
 <p>22:00 到 22:20 洗漱、收拾桌面、准备第二天要用的东西。</p>
 <p>22:20 到 22:40 写明天最重要的三件事，或者读几页不刺激的书。</p>
 <p>22:40 之后手机远离床，灯光变暗，准备睡觉。</p>
 <p>流程不需要华丽，只需要重复。重复到后来，大脑不用重新做决定。</p>
-<h3>5. 允许失败一天，但不允许失败两天</h3>
+<h3 id="sec-12">5. 允许失败一天，但不允许失败两天</h3>
 <p>人生不可能永远按计划执行。夏令营、消息、情绪、家庭安排，都可能打乱作息。</p>
 <p>所以我不应该因为一天没做到就彻底否定自己。真正的底线是：不让一次失败变成连续失败。</p>
 <p>如果今天晚睡了，明天就是恢复日。恢复日的目标不是创造奇迹，而是把节律拉回来。</p>
-<h2>七、写给未来某个晚上十点半的自己</h2>
+<h2 id="sec-13">七、写给未来某个晚上十点半的自己</h2>
 <p>如果未来某一天晚上十点半，你又觉得无聊，觉得今天没干什么，觉得不甘心，想打开游戏补偿一下，请你先把下面这段话读完。</p>
 <p>你现在真正想要的，可能不是游戏，而是想摆脱“今天荒废了”的感觉。</p>
 <p>但游戏解决不了这个问题。它只能让你暂时忘掉这个问题，然后把问题推给明天。明天你醒得更晚，上午更短，身体更沉，心里更乱，你会更想逃。于是今天这个十点半，会变成明天的十点半，后天的十点半。</p>
@@ -260,53 +173,50 @@
 <p>早起不是为了表演自律。早起是为了把上午还给自己。</p>
 <p>真正的自由不是想几点睡就几点睡，而是我有能力不被一时的冲动牵着走。</p>
 <p>今晚睡下去，明天醒过来。人生很多次重新开始，其实都是这么朴素地发生的。</p>
-<h2>参考资料</h2>
-<ol><li>CDC, <a href="https://www.cdc.gov/sleep/about/index.html">About Sleep</a>. 成人睡眠时长建议、睡眠健康收益和睡眠习惯建议。</li><li>NHLBI, NIH, <a href="https://www.nhlbi.nih.gov/health/sleep-deprivation">Sleep Deprivation and Deficiency</a>. 睡眠不足的定义、常见影响和公共健康数据。</li><li>NHLBI, NIH, <a href="https://www.nhlbi.nih.gov/health/sleep-deprivation/health-effects">How Sleep Affects Your Health</a>. 睡眠不足对学习、专注、决策、情绪和日间表现的影响。</li><li>NHLBI, NIH, <a href="https://www.nhlbi.nih.gov/health/sleep/why-sleep-important">Why Is Sleep Important?</a>. 睡眠与大脑功能、长期记忆、代谢和免疫的关系。</li><li>Van Dongen, H. P. A., Maislin, G., Mullington, J. M., &amp; Dinges, D. F. (2003). <a href="https://academic.oup.com/sleep/article/26/2/117/2709164">The Cumulative Cost of Additional Wakefulness</a>. <em>Sleep</em>, 26(2), 117-126.</li><li>Phillips, A. J. K., et al. (2017). <a href="https://www.nature.com/articles/s41598-017-03171-4">Irregular sleep/wake patterns are associated with poorer academic performance and delayed circadian and sleep/wake timing</a>. <em>Scientific Reports</em>, 7, 3216.</li><li>Kroese, F. M., De Ridder, D. T. D., Evers, C., &amp; Adriaanse, M. A. (2014). <a href="https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2014.00611/full">Bedtime procrastination: introducing a new area of procrastination</a>. <em>Frontiers in Psychology</em>, 5, 611.</li></ol>
+<h2 id="sec-14">参考资料</h2>
+<ol><li>CDC, <a href="https://www.cdc.gov/sleep/about/index.html" target="_blank" rel="noopener noreferrer">About Sleep</a>. 成人睡眠时长建议、睡眠健康收益和睡眠习惯建议。</li><li>NHLBI, NIH, <a href="https://www.nhlbi.nih.gov/health/sleep-deprivation" target="_blank" rel="noopener noreferrer">Sleep Deprivation and Deficiency</a>. 睡眠不足的定义、常见影响和公共健康数据。</li><li>NHLBI, NIH, <a href="https://www.nhlbi.nih.gov/health/sleep-deprivation/health-effects" target="_blank" rel="noopener noreferrer">How Sleep Affects Your Health</a>. 睡眠不足对学习、专注、决策、情绪和日间表现的影响。</li><li>NHLBI, NIH, <a href="https://www.nhlbi.nih.gov/health/sleep/why-sleep-important" target="_blank" rel="noopener noreferrer">Why Is Sleep Important?</a>. 睡眠与大脑功能、长期记忆、代谢和免疫的关系。</li><li>Van Dongen, H. P. A., Maislin, G., Mullington, J. M., &amp; Dinges, D. F. (2003). <a href="https://academic.oup.com/sleep/article/26/2/117/2709164" target="_blank" rel="noopener noreferrer">The Cumulative Cost of Additional Wakefulness</a>. <em>Sleep</em>, 26(2), 117-126.</li><li>Phillips, A. J. K., et al. (2017). <a href="https://www.nature.com/articles/s41598-017-03171-4" target="_blank" rel="noopener noreferrer">Irregular sleep/wake patterns are associated with poorer academic performance and delayed circadian and sleep/wake timing</a>. <em>Scientific Reports</em>, 7, 3216.</li><li>Kroese, F. M., De Ridder, D. T. D., Evers, C., &amp; Adriaanse, M. A. (2014). <a href="https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2014.00611/full" target="_blank" rel="noopener noreferrer">Bedtime procrastination: introducing a new area of procrastination</a>. <em>Frontiers in Psychology</em>, 5, 611.</li></ol>
+                    </div>
+                    <div class="article-end-divider">
+                        <span class="end-note">如果这篇文章对你有启发，欢迎点亮留念或来信交流。</span>
+                        <button class="action-chip like-button" type="button" data-like-slug="sleep-early-wake-early-self-discipline" aria-pressed="false" title="保存在当前浏览器">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path></svg>
+                        <span class="like-label">点亮这篇</span>
+                    </button>
+                    </div>
+                </article>
+                <nav class="post-neighbors" aria-label="相邻文章"><a class="neighbor-card spotlight-card" href="google-antigravity-paid-ai-era.html">
+                        <span class="neighbor-label">← 更新一篇 · 2026-10-14</span>
+                        <span class="neighbor-title">重新装回 Antigravity：我看清了 AI 的付费边界</span>
+                    </a><a class="neighbor-card spotlight-card is-next" href="baoyan-english-speaking-interview.html">
+                        <span class="neighbor-label">更早一篇 · 2026-07-03 →</span>
+                        <span class="neighbor-title">保研面试——如何准备英语口语</span>
+                    </a></nav>
             </div>
-        </article>
-        <footer>Copyright © <span id="copyrightYear"></span> 布文的博客</footer>
+            <aside class="toc-aside" aria-label="文章目录">
+                <div class="toc-card glass-surface">
+                    <div class="toc-head">
+                        <span>本页目录</span>
+                        <span class="toc-progress-text" id="tocProgressText">0%</span>
+                    </div>
+                    <nav class="toc-nav">
+                        <a class="toc-link level-2" href="#sec-2">一、一次晚睡如何变成一串晚睡</a><a class="toc-link level-2" href="#sec-3">二、晚睡的代价不是夜晚，而是第二天</a><a class="toc-link level-2" href="#sec-4">三、睡眠不足会偷偷拿走判断力</a><a class="toc-link level-2" href="#sec-5">四、早起，真正拯救的是一天的结构感</a><a class="toc-link level-2" href="#sec-6">五、中午睡不着，下午就开始还债</a><a class="toc-link level-2" href="#sec-7">六、以后要执行的几条硬规则</a><a class="toc-link level-3" href="#sec-8">1. 固定起床时间优先于固定入睡时间</a><a class="toc-link level-3" href="#sec-9">2. 晚上十点以后不启动高刺激娱乐</a><a class="toc-link level-3" href="#sec-10">3. 十二点之后不做补偿性娱乐</a><a class="toc-link level-3" href="#sec-11">4. 睡前流程要像刷牙一样固定</a><a class="toc-link level-3" href="#sec-12">5. 允许失败一天，但不允许失败两天</a><a class="toc-link level-2" href="#sec-13">七、写给未来某个晚上十点半的自己</a><a class="toc-link level-2" href="#sec-14">参考资料</a>
+                    </nav>
+                </div>
+            </aside>
+        </main>
+        <footer class="site-footer">
+            <span>Copyright © <span id="copyrightYear"></span> 布文的博客</span>
+            <div class="footer-links">
+                <a href="../tag.html">标签归档</a>
+                <a href="../rss.html">RSS 订阅</a>
+                <a href="https://github.com/buwenjiayou" target="_blank" rel="noopener noreferrer">GitHub</a>
+            </div>
+        </footer>
     </div>
-    <script>
-        const toggle = document.querySelector(".theme-toggle");
-        function syncThemeIcon() {
-            toggle.textContent = document.documentElement.dataset.theme === "dark" ? "☾" : "☀";
-        }
-        function toggleTheme() {
-            const nextTheme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
-            document.documentElement.dataset.theme = nextTheme;
-            localStorage.setItem("site-theme", nextTheme);
-            syncThemeIcon();
-        }
-        function setupLikeButton() {
-            const button = document.querySelector("[data-like-slug]");
-            if (!button) return;
-            const slug = button.dataset.likeSlug;
-            const key = `blog-like-${slug}`;
-            const liked = localStorage.getItem(key) === "1";
-            function render(active) {
-                button.classList.toggle("is-liked", active);
-                button.setAttribute("aria-pressed", active ? "true" : "false");
-                button.textContent = active ? "已点亮" : "点亮这篇";
-                button.title = active ? "已保存在当前浏览器" : "只保存在当前浏览器";
-            }
-            render(liked);
-            button.addEventListener("click", () => {
-                const currentLiked = localStorage.getItem(key) === "1";
-                const nextLiked = !currentLiked;
-                if (nextLiked) {
-                    localStorage.setItem(key, "1");
-                } else {
-                    localStorage.removeItem(key);
-                }
-                render(nextLiked);
-                button.classList.remove("is-pulsing");
-                void button.offsetWidth;
-                button.classList.add("is-pulsing");
-            });
-        }
-        document.getElementById("copyrightYear").textContent = new Date().getFullYear();
-        syncThemeIcon();
-        setupLikeButton();
-    </script>
+    <button class="back-to-top" id="backToTop" type="button" aria-label="返回顶部">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"></path></svg>
+    </button>
+    <script src="../assets/search-data.js?v=ba39e141"></script>
+    <script src="../assets/spatial.js?v=0376458b"></script>
 </body>
 </html>
