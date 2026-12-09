@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="从实习中的工程协作出发，用 Claude、Codex 和 Antigravity 分工，借助 GitHub 工单和独立复核，让科研实验更易追溯和复现。">
+    <link rel="icon" href="../assets/avatar.jpg">
+    <link rel="alternate" type="application/rss+xml" title="布文的博客" href="../rss.xml">
+    <title>实习后，我把 Claude+Codex+Agy 科研工作流开源了 - 布文的博客</title>
+    <script>
+        (function () {
+            try {
+                const saved = localStorage.getItem("site-theme");
+                const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+                document.documentElement.dataset.theme = saved || (prefersDark ? "dark" : "light");
+            } catch (_) {
+                document.documentElement.dataset.theme = "light";
+            }
+        })();
+    </script>
+    <link rel="stylesheet" href="../assets/spatial.css?v=6415e36e">
+</head>
+<body data-root-prefix="../">
+    <div class="reading-progress" aria-hidden="true"><div class="reading-progress-bar" id="readingProgressBar"></div></div>
+    <div class="spatial-canvas" aria-hidden="true">
+        <div class="spatial-orb orb-1"></div>
+        <div class="spatial-orb orb-2"></div>
+        <div class="spatial-orb orb-3"></div>
+        <div class="spatial-orb orb-4"></div>
+        <div class="spatial-grid"></div>
+        <div class="spatial-grain"></div>
+    </div>
+    <div class="site-shell reading-shell">
+        <div class="topbar-wrap">
+            <header class="topbar">
+                <a class="brand" href="../" aria-label="返回首页">
+                    <img class="brand-avatar" src="../assets/avatar.jpg" alt="布文头像">
+                    <span class="brand-title">布文的博客</span>
+                </a>
+                <div class="nav-cluster">
+                    <nav class="nav" aria-label="站点导航">
+                        <a href="../">主页</a>
+                        <a href="../tag.html">标签</a>
+                        <a href="../rss.html">RSS</a>
+                        <a href="https://github.com/buwenjiayou" target="_blank" rel="noopener noreferrer">GitHub<svg class="nav-ext-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7"></path><path d="M7 7h10v10"></path></svg></a>
+                    </nav>
+                    <span class="nav-divider" aria-hidden="true"></span>
+                    <button class="cmdk-trigger" type="button" data-cmdk-open aria-label="打开站内搜索 (Ctrl+K)">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
+                        <span>搜索</span>
+                        <kbd class="cmdk-kbd">⌘K</kbd>
+                    </button>
+                    <button class="theme-toggle" type="button" aria-label="切换明暗主题" onclick="toggleTheme(event)">
+                        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path><path d="M2 12h2"></path><path d="M20 12h2"></path><path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path></svg>
+                        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg>
+                    </button>
+                </div>
+            </header>
+        </div>
+        <main class="reading-layout">
+            <div>
+                <article class="article-sheet glass-surface">
+                    <header class="article-header">
+                        <a class="article-back" href="../">← 返回主页</a>
+                        <h1>实习后，我把 Claude+Codex+Agy 科研工作流开源了</h1>
+                        <div class="article-meta-bar">
+                            <time datetime="2026-12-08">2026-12-08</time>
+                            <span class="meta-sep">·</span>
+                            <span>约 6 分钟阅读</span>
+                            <span class="meta-sep">·</span>
+                            <span>2,368 字</span>
+                            <div class="tag-row"><a class="tag-pill" href="../tag.html#AI">#AI</a><a class="tag-pill" href="../tag.html#%E7%A7%91%E7%A0%94">#科研</a><a class="tag-pill" href="../tag.html#%E5%B7%A5%E4%BD%9C%E6%B5%81">#工作流</a></div>
+                        </div>
+                        <div class="article-toolbar">
+                            <button class="action-chip like-button" type="button" data-like-slug="claude-codex-antigravity-workflow" aria-pressed="false" title="保存在当前浏览器">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path></svg>
+                        <span class="like-label">点亮这篇</span>
+                    </button><button class="action-chip" type="button" data-share-url="https://blog.buwen.homes/post/claude-codex-antigravity-workflow.html">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
+                        <span>分享链接</span>
+                    </button>
+                        </div>
+                    </header>
+                    <div class="prose">
+<p>在准备科研论文、尤其是进入密集补实验与严谨验证的阶段时，科研工作往往会陷入一种尴尬的混乱：实验脚本越改越杂、不同随机种子的结果散落各处、某次顺手调参带来的变化事后怎么也复现不出来。如果只靠单一的 AI 助手单兵作战，虽然写代码的速度变快了，但随着对话越来越长，模型很容易出现遗忘前置约束，甚至在汇报结果时产生幻觉，顺着研究者的期待把不显著的提升说成正向趋势。</p>
+<p>最近的一次实习中，我接触到了企业真实的工程项目，为了解决上述这些问题，我在自己的科研论文中借鉴了工程化协作思路，并结合不同模型的能力特点，将原本松散的单线人机对话改造成了一套由 Claude、Codex 和 Antigravity 三方协同、人类研究者把控方向的多智能体工作流。</p>
+<h2 id="sec-1">三个工具如何分工</h2>
+<p>这套工作流的核心，是把软件团队的角色分工和 GitHub 异步协作机制搬进科研论文，并按照三个工具各自最擅长的方向精准落位。三方共同遵守一份明确的协作协议，彼此不共享会话记忆，所有任务交接与状态流转全部通过 Issue、分支和 Pull Request 完成。</p>
+<p>其中，<strong>Claude</strong> 擅长深度逻辑推理、复杂规范的严格遵循、批判性审查以及学术叙事把控，因此担任总负责人，专门负责拆解实验任务、在看到结果前写死验收标准与统计判读规则、逐条复核提交成果并统筹论文主线，但被严格禁止直接编写实验代码。</p>
+<p><strong>Codex</strong> 则在代码生成精度、终端环境操作、复杂脚本调试以及按接口契约稳健执行方面表现突出，因此担任执行工程师，只负责认领工单、在独立分支上编写脚本、规范运行长任务并落盘配置与元数据，完成后按模板提交审核，但没有任何合并代码的权限。</p>
+<p><strong>Antigravity</strong> 的优势在于跨多文档与多工单的全局上下文整合、化繁为简的交互式讲解以及跳出局部细节的宏观审视能力，因此扮演按需介入的汇报人与独立视角，对仓库保持只读且默认不阻塞主流程，只有在我点名时才会拉取完整的工单链条、代码改动和原始数据文件，用面向研究者的语言讲清楚这一步改了什么、背后的统计或机制逻辑是什么，以及审稿人未来可能从哪些角度发起攻击。</p>
+<h2 id="sec-2">实验审查与可复现性</h2>
+<p>这种借鉴工程思路、同时让异构模型扬长避短的设计，首先在科学严谨性上带来了显著收益。软件工程里有一条朴素的原则：制定标准的人不亲自执行，执行的人不能自己验收。把这条原则放进科研流程后，相当于建立了一套对抗式的质量校验机制。因为判读规则在跑实验前就已经由总负责人预注册并锁定，执行者无法在看到结果后临时修改口径、挑选好看的随机种子或悄悄删掉失败记录；而总负责人在审查时，也不允许直接照抄汇报里的数字，必须基于原始结果文件独立重算核对。这种基于不同模型视角的交叉制衡，不仅有效压制了单一模型自说自话的幻觉和报喜不报忧的倾向，也在很大程度上帮助研究者克服了科研中常见的确认偏误。</p>
+<p>其次，这套工作流在可复现性与注意力管理上表现出色。三方不共享会话记忆看似笨拙，实则倒逼所有上下文必须显性化并沉淀在版本控制系统中。每一次实验的运行命令、环境配置、日志痕迹和原始产物都与具体工单绑定，论文中出现的每一个数字都能沿着证据链完整溯源，历史归档材料则被划为只读区以防误改。与此同时，通过分级审批机制，常规的脚本编写和实验产出只要通过总负责人审查即可自动合并，无需人工逐一盯梢；只有涉及修改预注册条款、变更评测协议、追加算力预算或调整论文主线等重大事项时，流程才会停下等待人类拍板。再加上 Antigravity 擅长的全局串联与按需拆解，研究者既不用陷在繁琐的工程细节里当代码搬运工，也不会因为把执行外包给 AI 而对自己的论文产生失控的黑盒焦虑，真正把精力留在了科学判断本身。</p>
+<h2 id="sec-3">在云服务器上跑实验</h2>
+<p>此外，这套模式在实际落地时也非常适合在云服务器上跑实验。我自己平时就是在云服务器上租卡跑实验，只需要在服务器终端里配置好 GitHub 官方命令行工具 <code>gh</code>，配置过程非常轻量方便，三个工具就能直接在终端里通过命令拉取工单、查看代码改动、提交分支以及发表审查评论，省去了在本地浏览器和远程服务器之间来回搬运信息的麻烦。更重要的是，在云服务器上做实验经常会遇到后台挂长任务、SSH 意外断连，甚至为了节省算力成本而关机换卡的情况；由于所有任务契约、运行日志和交接状态都通过 <code>gh</code> 实时沉淀在远端仓库里，不依赖易失的本地聊天窗口，哪怕断连重登或者换一台新实例，整条实验流水线也能无缝续上。</p>
+<h2 id="sec-4">流程成本与适用阶段</h2>
+<p>当然，这套工作流并非没有代价，它最直观的不足在于较高的工程税。写规范、拆工单、填模板、逐条复核虽然换来了秩序，却也拉长了单次迭代的周转链路。软件工程的前提通常是需求明确、验收标准非黑即白，但科研工作天然带有探索性和不确定性。如果一个课题还处于早期发散、需要靠直觉快速试错和灵光一现的阶段，如此严密的流程就会显得过于沉重，甚至可能因为执行者严格按章办事而错过实验过程中顺手发现的意外现象。因此，这套方法更适合核心假设已经确立、重心转向严密论证与投稿冲刺的中后期阶段，而不太适合从零到一的自由探索期。</p>
+<p>另一层局限来自上下文割裂的沟通损耗以及规则执行的软约束性质。由于三方完全依靠文档和工单交接，很多研究者脑中隐性的直觉很难无损传递，一旦总负责人在拆解任务时漏掉了某个前提，就会在代码退回和反复沟通中消耗额外的轮次与算力，整个系统的运转效率因此高度依赖总负责人的规划质量。更深一层看，在多个智能体共用同一个代码托管账号的现实条件下，许多边界隔离并不是靠平台底层的硬性权限锁死的，而是依赖协议文本的自觉遵守。这就意味着体系依然存在模型偶发越界、审查流于形式，或者汇报视角在无意中受前序结论影响的潜在风险，仍需要人类在关键节点保持抽检和警觉。</p>
+<h2 id="sec-5">开源模板</h2>
+<p>总体而言，用 Claude、Codex 和 Antigravity 搭建这套科研协作流，本质上并不是想用机械的工程管理去替代创造性的学术思考，而是顺应不同模型的长板，用软件工程的确定性去兜住科研实验的底线。它在严谨度、可审计性和人机分工上提供了一个清晰可落地的范本，也诚实地暴露出流程成本与探索自由度之间的天然张力。只要把它用在合适的课题阶段，就能让研究者从杂乱的实验记录和低效的重复排错中抽身出来，把最宝贵的时间重新交还给问题本身。</p>
+<p>我已经把这套工作流的通用协议、三方角色规范、GitHub 工单模板以及云服务器环境隔离脚本脱敏整理成了开箱即用的开源模板，放在了 GitHub 上，欢迎同样在云服务器上跑实验、写论文的朋友自取交流，也欢迎大家点点小星星。</p>
+<p><a href="https://github.com/buwenjiayou/claude-codex-antigravity-workflow" target="_blank" rel="noopener noreferrer">GitHub 开源模板</a> · <a href="https://www.xiaohongshu.com/discovery/item/6b1778fa000000001201e736?source=webshare&amp;xhsshare=pc_web&amp;xsec_token=ABFuWIHWM62mg6WZpYD8jbmkGMzbbTSD9vdW0g1c5qd6M=&amp;xsec_source=pc_share" target="_blank" rel="noopener noreferrer">小红书原笔记</a></p>
+                    </div>
+                    <div class="article-end-divider">
+                        <span class="end-note">如果这篇文章对你有启发，欢迎点亮留念或来信交流。</span>
+                        <button class="action-chip like-button" type="button" data-like-slug="claude-codex-antigravity-workflow" aria-pressed="false" title="保存在当前浏览器">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path></svg>
+                        <span class="like-label">点亮这篇</span>
+                    </button>
+                    </div>
+                </article>
+                <nav class="post-neighbors" aria-label="相邻文章"><a class="neighbor-card spotlight-card is-next" href="google-antigravity-paid-ai-era.html">
+                        <span class="neighbor-label">更早一篇 · 2026-10-14 →</span>
+                        <span class="neighbor-title">重新装回 Antigravity：我看清了 AI 的付费边界</span>
+                    </a></nav>
+            </div>
+            <aside class="toc-aside" aria-label="文章目录">
+                <div class="toc-card glass-surface">
+                    <div class="toc-head">
+                        <span>本页目录</span>
+                        <span class="toc-progress-text" id="tocProgressText">0%</span>
+                    </div>
+                    <nav class="toc-nav">
+                        <a class="toc-link level-2" href="#sec-1">三个工具如何分工</a><a class="toc-link level-2" href="#sec-2">实验审查与可复现性</a><a class="toc-link level-2" href="#sec-3">在云服务器上跑实验</a><a class="toc-link level-2" href="#sec-4">流程成本与适用阶段</a><a class="toc-link level-2" href="#sec-5">开源模板</a>
+                    </nav>
+                </div>
+            </aside>
+        </main>
+        <footer class="site-footer">
+            <span>Copyright © <span id="copyrightYear"></span> 布文的博客</span>
+            <div class="footer-links">
+                <a href="../tag.html">标签归档</a>
+                <a href="../rss.html">RSS 订阅</a>
+                <a href="https://github.com/buwenjiayou" target="_blank" rel="noopener noreferrer">GitHub</a>
+            </div>
+        </footer>
+    </div>
+    <button class="back-to-top" id="backToTop" type="button" aria-label="返回顶部">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"></path></svg>
+    </button>
+    <script src="../assets/search-data.js?v=56326861"></script>
+    <script src="../assets/spatial.js?v=3a579fed"></script>
+</body>
+</html>

@@ -619,7 +619,7 @@ def render_index_posts(posts: list[dict[str, object]]) -> str:
         tag_pipe = html.escape("|".join(str(t) for t in post["tags"]))
         tags_html = "".join(f'<span class="tag-pill">#{html.escape(str(tag))}</span>' for tag in post["tags"])
         description = html.escape(str(post["description"] or "点击阅读这篇文章。"))
-        pdf_badge = '<span class="badge-pdf">附 PDF 资料</span>' if post.get("pdf") else ""
+        pdf_badge = '                                <span class="badge-pdf">附 PDF 资料</span>\n' if post.get("pdf") else ""
         words_fmt = f"{int(post['words']):,}"
         mins = int(post["reading_minutes"])
 
@@ -634,8 +634,7 @@ def render_index_posts(posts: list[dict[str, object]]) -> str:
                                 <span>{words_fmt} 字</span>
                             </div>
                             <div class="post-badges">
-                                {pdf_badge}
-                                <button class="card-quick-like" type="button" data-card-quick-like="{slug}" aria-pressed="false" title="点亮收藏到当前浏览器">♡ 点亮</button>
+{pdf_badge}                                <button class="card-quick-like" type="button" data-card-quick-like="{slug}" aria-pressed="false" title="点亮收藏到当前浏览器">♡ 点亮</button>
                             </div>
                         </div>
                         <h3>{html.escape(str(post["title"]))}</h3>

@@ -9,6 +9,13 @@
     <generator>scripts/build_posts.py</generator>
     <atom:link href="https://blog.buwen.homes/rss.xml" rel="self" type="application/rss+xml" />
     <item>
+      <title>实习后，我把 Claude+Codex+Agy 科研工作流开源了</title>
+      <link>https://blog.buwen.homes/post/claude-codex-antigravity-workflow.html</link>
+      <guid isPermaLink="true">https://blog.buwen.homes/post/claude-codex-antigravity-workflow.html</guid>
+      <description>从实习中的工程协作出发，用 Claude、Codex 和 Antigravity 分工，借助 GitHub 工单和独立复核，让科研实验更易追溯和复现。</description>
+      <pubDate>Tue, 08 Dec 2026 00:00:00 +0000</pubDate>
+    </item>
+    <item>
       <title>重新装回 Antigravity：我看清了 AI 的付费边界</title>
       <link>https://blog.buwen.homes/post/google-antigravity-paid-ai-era.html</link>
       <guid isPermaLink="true">https://blog.buwen.homes/post/google-antigravity-paid-ai-era.html</guid>
