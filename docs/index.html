@@ -23,7 +23,7 @@
             }
         })();
     </script>
-    <link rel="stylesheet" href="assets/spatial.css?v=512b729e">
+    <link rel="stylesheet" href="assets/spatial.css?v=4bb57aa7">
 </head>
 <body data-root-prefix="./">
     <div class="spatial-canvas" aria-hidden="true">
@@ -55,7 +55,7 @@
                         <span>搜索</span>
                         <kbd class="cmdk-kbd">⌘K</kbd>
                     </button>
-                    <button class="theme-toggle" type="button" aria-label="切换明暗主题" onclick="toggleTheme()">
+                    <button class="theme-toggle" type="button" aria-label="切换明暗主题" onclick="toggleTheme(event)">
                         <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path><path d="M2 12h2"></path><path d="M20 12h2"></path><path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path></svg>
                         <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg>
                     </button>
@@ -65,14 +65,25 @@
 
         <main>
             <section class="hero-bento" aria-label="个人空间概览">
-                <div class="hero-main glass-surface spotlight-card">
+                <div class="hero-main glass-surface spotlight-card" data-tilt data-tilt-max="2.2" data-reveal>
+                    <div class="hero-orbital-rings" aria-hidden="true"></div>
                     <div>
-                        <span class="status-eyebrow">
-                            <span class="status-dot" aria-hidden="true"></span>
-                            <span>Personal Space · 学术与技术随笔</span>
-                        </span>
+                        <div class="hero-top-meta">
+                            <span class="status-eyebrow">
+                                <span class="status-dot" aria-hidden="true"></span>
+                                <span>学术与技术随笔</span>
+                            </span>
+                            <span class="live-telemetry-chip" aria-label="本地时间">
+                                <span class="telemetry-wave" aria-hidden="true"><i></i><i></i><i></i></span>
+                                <span id="liveTelemetryClock">UTC+8 · --:--:--</span>
+                            </span>
+                        </div>
                         <div class="hero-copy">
                             <h1 class="hero-title">布文的个人博客</h1>
+                            <button class="focus-rotor-bar" type="button" data-focus-rotor title="点击切换探索主题">
+                                <span class="rotor-prefix">正在探索</span>
+                                <span class="rotor-stage"><span class="rotor-text">人工智能工具链演进与生产力边界</span></span>
+                            </button>
                             <p class="hero-lead">聚焦人工智能工具演进、科研实践、保研经验与生活系统复盘。在快速变化的技术浪潮里，持续沉淀独立思考、方法论与长期主义的成长记录。</p>
                         </div>
                         <div class="hero-actions">
@@ -94,18 +105,22 @@
                                 <span class="latest-title">重新装回 Antigravity：我看清了 AI 的付费边界</span>
                                 <span class="latest-arrow" aria-hidden="true">→</span>
                             </a>
+                            <button class="random-post-btn" type="button" data-random-post title="随机跳转到一篇文章">✦ 随机漫步</button>
                         </div>
                         <!-- HERO_LATEST_END -->
                 </div>
 
                 <aside class="bento-side" aria-label="个人信息与动态">
-                    <section class="profile-card glass-surface spotlight-card">
+                    <section class="profile-card glass-surface spotlight-card" data-tilt data-tilt-max="3.6" data-reveal>
                         <div class="profile-header">
                             <div class="avatar-ring">
                                 <img class="avatar" src="assets/avatar.jpg" alt="布文头像">
                             </div>
                             <div class="profile-identity">
-                                <h2>布文</h2>
+                                <div class="profile-name-row">
+                                    <h2>布文</h2>
+                                    <span class="profile-online-pill">持续创作</span>
+                                </div>
                                 <p class="profile-tagline">天快亮了，我的 bug 还剩最后一个</p>
                             </div>
                         </div>
@@ -113,15 +128,15 @@
                         <!-- STATS_START -->
                         <div class="stats-grid" aria-label="博客统计">
                             <div class="stat-tile">
-                                <strong>3</strong>
+                                <strong data-count-target="3">3</strong>
                                 <span>文章</span>
                             </div>
                             <div class="stat-tile">
-                                <strong>6</strong>
+                                <strong data-count-target="6">6</strong>
                                 <span>标签</span>
                             </div>
                             <div class="stat-tile">
-                                <strong>1.2w</strong>
+                                <strong data-count-target="1.2" data-count-decimals="1" data-count-suffix="w">1.2w</strong>
                                 <span>总字数</span>
                             </div>
                         </div>
@@ -141,7 +156,7 @@
                         </div>
                     </section>
 
-                    <section class="info-card glass-surface spotlight-card">
+                    <section class="info-card glass-surface spotlight-card" data-tilt data-tilt-max="3.6" data-reveal>
                         <div class="info-card-head">
                             <h3>站点公告</h3>
                             <span class="info-badge">长期维护</span>
@@ -150,6 +165,17 @@
                             <li><strong>状态：</strong>博客网站长期有效，欢迎大家交流学习与探讨合作。</li>
                             <li><strong>计划：</strong>长期分享个人科研项目、AI 探索、学习笔记与阶段性心得体会。</li>
                         </ul>
+                        <!-- SPECTRUM_START -->
+                        <div class="spectrum-block">
+                            <div class="spectrum-head">
+                                <span>创作主题光谱</span>
+                                <span class="spectrum-active-label" id="spectrumActiveLabel">悬停预览 · 点击联动筛选</span>
+                            </div>
+                            <div class="spectrum-track" role="group" aria-label="主题分布光谱">
+                                <button class="spectrum-seg" type="button" style="flex: 2;" data-spectrum-tag="保研" data-spectrum-count="2" aria-label="按标签 #保研 筛选"></button><button class="spectrum-seg" type="button" style="flex: 2;" data-spectrum-tag="生活复盘" data-spectrum-count="2" aria-label="按标签 #生活复盘 筛选"></button><button class="spectrum-seg" type="button" style="flex: 1;" data-spectrum-tag="AI" data-spectrum-count="1" aria-label="按标签 #AI 筛选"></button><button class="spectrum-seg" type="button" style="flex: 1;" data-spectrum-tag="Google" data-spectrum-count="1" aria-label="按标签 #Google 筛选"></button><button class="spectrum-seg" type="button" style="flex: 1;" data-spectrum-tag="英语口语" data-spectrum-count="1" aria-label="按标签 #英语口语 筛选"></button><button class="spectrum-seg" type="button" style="flex: 1;" data-spectrum-tag="面试" data-spectrum-count="1" aria-label="按标签 #面试 筛选"></button>
+                            </div>
+                        </div>
+                        <!-- SPECTRUM_END -->
                     </section>
                 </aside>
             </section>
@@ -166,7 +192,7 @@
                     </div>
                 </div>
                 <div class="posts-grid">
-                    <a class="post-card spotlight-card" href="post/google-antigravity-paid-ai-era.html" data-like-card="google-antigravity-paid-ai-era" data-post-tags="AI|Google|生活复盘">
+                    <a class="post-card spotlight-card" href="post/google-antigravity-paid-ai-era.html" data-like-card="google-antigravity-paid-ai-era" data-post-tags="AI|Google|生活复盘" data-tilt data-tilt-max="2.2" data-reveal>
                         <div class="post-card-top">
                             <div class="post-meta-row">
                                 <time datetime="2026-10-14">2026-10-14</time>
@@ -177,7 +203,7 @@
                             </div>
                             <div class="post-badges">
                                 
-                                <span class="badge-liked">♥ 已点亮</span>
+                                <button class="card-quick-like" type="button" data-card-quick-like="google-antigravity-paid-ai-era" aria-pressed="false" title="点亮收藏到当前浏览器">♡ 点亮</button>
                             </div>
                         </div>
                         <h3>重新装回 Antigravity：我看清了 AI 的付费边界</h3>
@@ -186,8 +212,9 @@
                             <div class="tag-row"><span class="tag-pill">#AI</span><span class="tag-pill">#Google</span><span class="tag-pill">#生活复盘</span></div>
                             <span class="read-more-hint">阅读全文 →</span>
                         </div>
+                        <span class="post-card-beam" aria-hidden="true"></span>
                     </a>
-                    <a class="post-card spotlight-card" href="post/sleep-early-wake-early-self-discipline.html" data-like-card="sleep-early-wake-early-self-discipline" data-post-tags="保研|生活复盘">
+                    <a class="post-card spotlight-card" href="post/sleep-early-wake-early-self-discipline.html" data-like-card="sleep-early-wake-early-self-discipline" data-post-tags="保研|生活复盘" data-tilt data-tilt-max="2.2" data-reveal>
                         <div class="post-card-top">
                             <div class="post-meta-row">
                                 <time datetime="2026-07-04">2026-07-04</time>
@@ -198,7 +225,7 @@
                             </div>
                             <div class="post-badges">
                                 
-                                <span class="badge-liked">♥ 已点亮</span>
+                                <button class="card-quick-like" type="button" data-card-quick-like="sleep-early-wake-early-self-discipline" aria-pressed="false" title="点亮收藏到当前浏览器">♡ 点亮</button>
                             </div>
                         </div>
                         <h3>早睡早起：把人生从恶性循环里救出来</h3>
@@ -207,8 +234,9 @@
                             <div class="tag-row"><span class="tag-pill">#保研</span><span class="tag-pill">#生活复盘</span></div>
                             <span class="read-more-hint">阅读全文 →</span>
                         </div>
+                        <span class="post-card-beam" aria-hidden="true"></span>
                     </a>
-                    <a class="post-card spotlight-card" href="post/baoyan-english-speaking-interview.html" data-like-card="baoyan-english-speaking-interview" data-post-tags="保研|英语口语|面试">
+                    <a class="post-card spotlight-card" href="post/baoyan-english-speaking-interview.html" data-like-card="baoyan-english-speaking-interview" data-post-tags="保研|英语口语|面试" data-tilt data-tilt-max="2.2" data-reveal>
                         <div class="post-card-top">
                             <div class="post-meta-row">
                                 <time datetime="2026-07-03">2026-07-03</time>
@@ -219,7 +247,7 @@
                             </div>
                             <div class="post-badges">
                                 <span class="badge-pdf">附 PDF 资料</span>
-                                <span class="badge-liked">♥ 已点亮</span>
+                                <button class="card-quick-like" type="button" data-card-quick-like="baoyan-english-speaking-interview" aria-pressed="false" title="点亮收藏到当前浏览器">♡ 点亮</button>
                             </div>
                         </div>
                         <h3>保研面试——如何准备英语口语</h3>
@@ -228,6 +256,7 @@
                             <div class="tag-row"><span class="tag-pill">#保研</span><span class="tag-pill">#英语口语</span><span class="tag-pill">#面试</span></div>
                             <span class="read-more-hint">阅读全文 →</span>
                         </div>
+                        <span class="post-card-beam" aria-hidden="true"></span>
                     </a>
                 </div>
             </section>
@@ -249,6 +278,6 @@
     </button>
 
     <script src="assets/search-data.js?v=ba39e141"></script>
-    <script src="assets/spatial.js?v=0376458b"></script>
+    <script src="assets/spatial.js?v=e779bfa7"></script>
 </body>
 </html>

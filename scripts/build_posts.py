@@ -405,7 +405,7 @@ def render_topbar(root_prefix: str, active: str) -> str:
                         <span>搜索</span>
                         <kbd class="cmdk-kbd">⌘K</kbd>
                     </button>
-                    <button class="theme-toggle" type="button" aria-label="切换明暗主题" onclick="toggleTheme()">
+                    <button class="theme-toggle" type="button" aria-label="切换明暗主题" onclick="toggleTheme(event)">
                         <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path><path d="M2 12h2"></path><path d="M20 12h2"></path><path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path></svg>
                         <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg>
                     </button>
@@ -624,7 +624,7 @@ def render_index_posts(posts: list[dict[str, object]]) -> str:
         mins = int(post["reading_minutes"])
 
         cards.append(
-            f"""                    <a class="post-card spotlight-card" href="{html.escape(str(post['url']))}" data-like-card="{slug}" data-post-tags="{tag_pipe}">
+            f"""                    <a class="post-card spotlight-card" href="{html.escape(str(post['url']))}" data-like-card="{slug}" data-post-tags="{tag_pipe}" data-tilt data-tilt-max="2.2" data-reveal>
                         <div class="post-card-top">
                             <div class="post-meta-row">
                                 <time datetime="{html.escape(str(post['date']))}">{html.escape(str(post["date"]))}</time>
@@ -635,7 +635,7 @@ def render_index_posts(posts: list[dict[str, object]]) -> str:
                             </div>
                             <div class="post-badges">
                                 {pdf_badge}
-                                <span class="badge-liked">♥ 已点亮</span>
+                                <button class="card-quick-like" type="button" data-card-quick-like="{slug}" aria-pressed="false" title="点亮收藏到当前浏览器">♡ 点亮</button>
                             </div>
                         </div>
                         <h3>{html.escape(str(post["title"]))}</h3>
@@ -644,6 +644,7 @@ def render_index_posts(posts: list[dict[str, object]]) -> str:
                             <div class="tag-row">{tags_html}</div>
                             <span class="read-more-hint">阅读全文 →</span>
                         </div>
+                        <span class="post-card-beam" aria-hidden="true"></span>
                     </a>"""
         )
 
@@ -677,6 +678,7 @@ def render_hero_latest(posts: list[dict[str, object]]) -> str:
                                 <span class="latest-title">{html.escape(str(latest['title']))}</span>
                                 <span class="latest-arrow" aria-hidden="true">→</span>
                             </a>
+                            <button class="random-post-btn" type="button" data-random-post title="随机跳转到一篇文章">✦ 随机漫步</button>
                         </div>
                         <!-- HERO_LATEST_END -->"""
 
@@ -684,22 +686,52 @@ def render_hero_latest(posts: list[dict[str, object]]) -> str:
 def render_stats_block(posts: list[dict[str, object]]) -> str:
     tag_count = len({str(tag) for post in posts for tag in post["tags"]})
     total_words = sum(int(post["words"]) for post in posts)
+    if total_words >= 10000:
+        word_attrs = f'data-count-target="{total_words / 10000:.1f}" data-count-decimals="1" data-count-suffix="w"'
+    else:
+        word_attrs = f'data-count-target="{total_words}" data-count-decimals="0" data-count-suffix=""'
     return f"""<!-- STATS_START -->
                         <div class="stats-grid" aria-label="博客统计">
                             <div class="stat-tile">
-                                <strong>{len(posts)}</strong>
+                                <strong data-count-target="{len(posts)}">{len(posts)}</strong>
                                 <span>文章</span>
                             </div>
                             <div class="stat-tile">
-                                <strong>{tag_count}</strong>
+                                <strong data-count-target="{tag_count}">{tag_count}</strong>
                                 <span>标签</span>
                             </div>
                             <div class="stat-tile">
-                                <strong>{format_word_count(total_words)}</strong>
+                                <strong {word_attrs}>{format_word_count(total_words)}</strong>
                                 <span>总字数</span>
                             </div>
                         </div>
                         <!-- STATS_END -->"""
+
+
+def render_spectrum_block(posts: list[dict[str, object]]) -> str:
+    tag_counts: dict[str, int] = {}
+    for post in posts:
+        for tag in post["tags"]:
+            tag_counts[str(tag)] = tag_counts.get(str(tag), 0) + 1
+    if not tag_counts:
+        return """<!-- SPECTRUM_START -->
+                        <!-- SPECTRUM_END -->"""
+    sorted_tags = sorted(tag_counts.items(), key=lambda kv: (-kv[1], kv[0]))
+    segs = "".join(
+        f'<button class="spectrum-seg" type="button" style="flex: {count};" data-spectrum-tag="{html.escape(tag)}" data-spectrum-count="{count}" aria-label="按标签 #{html.escape(tag)} 筛选"></button>'
+        for tag, count in sorted_tags
+    )
+    return f"""<!-- SPECTRUM_START -->
+                        <div class="spectrum-block">
+                            <div class="spectrum-head">
+                                <span>创作主题光谱</span>
+                                <span class="spectrum-active-label" id="spectrumActiveLabel">悬停预览 · 点击联动筛选</span>
+                            </div>
+                            <div class="spectrum-track" role="group" aria-label="主题分布光谱">
+                                {segs}
+                            </div>
+                        </div>
+                        <!-- SPECTRUM_END -->"""
 
 
 def update_index(posts: list[dict[str, object]], hashes: dict[str, str]) -> None:
@@ -709,6 +741,7 @@ def update_index(posts: list[dict[str, object]], hashes: dict[str, str]) -> None
     text = re.sub(r"<!-- POSTS_START -->.*?<!-- POSTS_END -->", render_index_posts(posts), text, flags=re.S)
     text = re.sub(r"<!-- HERO_LATEST_START -->.*?<!-- HERO_LATEST_END -->", render_hero_latest(posts), text, flags=re.S)
     text = re.sub(r"<!-- STATS_START -->.*?<!-- STATS_END -->", render_stats_block(posts), text, flags=re.S)
+    text = re.sub(r"<!-- SPECTRUM_START -->.*?<!-- SPECTRUM_END -->", render_spectrum_block(posts), text, flags=re.S)
 
     text = re.sub(r'assets/spatial\.css(?:\?v=[a-zA-Z0-9]+)?', f"assets/spatial.css?v={hashes['css']}", text)
     text = re.sub(r'assets/search-data\.js(?:\?v=[a-zA-Z0-9]+)?', f"assets/search-data.js?v={hashes['search']}", text)
@@ -728,7 +761,7 @@ def render_tag_page(posts: list[dict[str, object]], hashes: dict[str, str]) -> s
     if not labels:
         main_html = """<main>
             <section class="page-hero-card glass-surface">
-                <span class="status-eyebrow"><span class="status-dot"></span>Topics &amp; Archive</span>
+                <span class="status-eyebrow"><span class="status-dot"></span><span>专题与归档</span></span>
                 <h1>专题标签</h1>
                 <p>暂时还没有发布文章，待后续内容上线后，标签将自动归档所有学习笔记与研究总结。</p>
             </section>
@@ -766,7 +799,7 @@ def render_tag_page(posts: list[dict[str, object]], hashes: dict[str, str]) -> s
 
         main_html = f"""<main>
             <section class="page-hero-card glass-surface">
-                <span class="status-eyebrow"><span class="status-dot"></span>Topics &amp; Archive</span>
+                <span class="status-eyebrow"><span class="status-dot"></span><span>专题与归档</span></span>
                 <h1>标签与专题索引</h1>
                 <p>当前共整理 {len(labels)} 个主题标签、{len(posts)} 篇文章。点击下方胶囊可按主题聚焦筛选，也可按 <kbd class="cmdk-kbd">⌘K</kbd> 全站瞬时检索。</p>
                 <div class="tag-cloud-bar" role="tablist" aria-label="标签筛选">
@@ -793,7 +826,7 @@ def render_rss_page(hashes: dict[str, str]) -> str:
     feed_url = f"{SITE_URL}/rss.xml"
     main_html = f"""<main>
             <section class="page-hero-card glass-surface">
-                <span class="status-eyebrow"><span class="status-dot"></span>RSS 2.0 Feed</span>
+                <span class="status-eyebrow"><span class="status-dot"></span><span>订阅中心</span></span>
                 <h1>把新文章交给阅读器</h1>
                 <p>无需反复刷新网页。复制下方标准 RSS 订阅地址，粘贴到你常用的阅读器中，每次博客更新都会安静地同步至你的收件箱。浏览器直接打开 XML 源文件看到代码属于正常现象。</p>
                 <div class="rss-feed-capsule">
