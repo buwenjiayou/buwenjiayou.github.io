@@ -636,18 +636,348 @@
 
     /* 10. Homepage Living Instruments: Clock, Focus Rotor, Count-Up, Spectrum, Random Post */
     function initHomepageInstruments() {
-        // Live UTC+8 Clock
+        // Live Local IP Clock & Weather Telemetry
         const clockEl = document.getElementById("liveTelemetryClock");
+        const locEl = document.getElementById("liveTelemetryLoc");
+        const chipEl = document.getElementById("liveTelemetryChip");
+        const weatherEl = document.getElementById("liveTelemetryWeather");
+        const weatherIconEl = document.getElementById("liveTelemetryWeatherIcon");
+        const weatherTextEl = document.getElementById("liveTelemetryWeatherText");
+        const popPlaceEl = document.getElementById("telemetryPopPlace");
+        const popDateEl = document.getElementById("telemetryPopDate");
+        const popWeatherRowEl = document.getElementById("telemetryPopWeatherRow");
+        const popWeatherEl = document.getElementById("telemetryPopWeather");
+
         if (clockEl) {
-            const updateClock = () => {
-                const now = new Date();
+            const CACHE_KEY = "site-ip-telemetry-v1";
+            const CACHE_TTL_MS = 15 * 60 * 1000;
+            const CITY_ZH_MAP = {
+                "Beijing": "北京", "Shanghai": "上海", "Guangzhou": "广州", "Shenzhen": "深圳",
+                "Hangzhou": "杭州", "Nanjing": "南京", "Chengdu": "成都", "Wuhan": "武汉",
+                "Xi'an": "西安", "Xian": "西安", "Chongqing": "重庆", "Tianjin": "天津",
+                "Suzhou": "苏州", "Changsha": "长沙", "Hefei": "合肥", "Harbin": "哈尔滨",
+                "Shenyang": "沈阳", "Dalian": "大连", "Qingdao": "青岛", "Xiamen": "厦门",
+                "Fuzhou": "福州", "Zhengzhou": "郑州", "Jinan": "济南", "Kunming": "昆明",
+                "Ningbo": "宁波", "Wuxi": "无锡", "Zhuhai": "珠海", "Dongguan": "东莞",
+                "Foshan": "佛山", "Changchun": "长春", "Nanchang": "南昌", "Guiyang": "贵阳",
+                "Nanning": "南宁", "Taiyuan": "太原", "Shijiazhuang": "石家庄", "Lanzhou": "兰州",
+                "Urumqi": "乌鲁木齐", "Haikou": "海口", "Sanya": "三亚", "Hong Kong": "香港",
+                "Macao": "澳门", "Macau": "澳门", "Taipei": "台北", "Kaohsiung": "高雄",
+                "Los Angeles": "洛杉矶", "San Jose": "圣何塞", "San Francisco": "旧金山",
+                "Seattle": "西雅图", "New York": "纽约", "Chicago": "芝加哥", "Tokyo": "东京",
+                "Osaka": "大阪", "Seoul": "首尔", "Singapore": "新加坡", "London": "伦敦",
+                "Frankfurt": "法兰克福", "Paris": "巴黎", "Sydney": "悉尼",
+                "Toronto": "多伦多", "Vancouver": "温哥华"
+            };
+
+            const formatUtcOffset = (offsetMinutes) => {
+                const sign = offsetMinutes >= 0 ? "+" : "-";
+                const absMin = Math.abs(Math.round(offsetMinutes));
+                const h = Math.floor(absMin / 60);
+                const m = absMin % 60;
+                return m === 0 ? `UTC${sign}${h}` : `UTC${sign}${h}:${String(m).padStart(2, "0")}`;
+            };
+
+            const getBrowserOffsetLabel = () => formatUtcOffset(-new Date().getTimezoneOffset());
+
+            const getTimezoneOffsetLabel = (timeZone, utcOffsetSeconds) => {
+                if (typeof utcOffsetSeconds === "number" && Number.isFinite(utcOffsetSeconds)) {
+                    return formatUtcOffset(utcOffsetSeconds / 60);
+                }
+                if (timeZone) {
+                    try {
+                        const parts = new Intl.DateTimeFormat("en-US", {
+                            timeZone,
+                            timeZoneName: "shortOffset"
+                        }).formatToParts(new Date());
+                        const tzPart = parts.find((p) => p.type === "timeZoneName");
+                        if (tzPart && tzPart.value) {
+                            return tzPart.value.replace(/^GMT/, "UTC");
+                        }
+                    } catch (_) { /* ignore */ }
+                }
+                return getBrowserOffsetLabel();
+            };
+
+            const localizeCity = (rawCity, rawRegion, rawCountry) => {
+                const base = (rawCity || rawRegion || rawCountry || "").trim();
+                if (!base) return "";
+                return CITY_ZH_MAP[base] || base;
+            };
+
+            const decodeWeather = (code, isDay) => {
+                const day = isDay !== 0;
+                const map = {
+                    0: { label: "晴朗", icon: day ? "☀️" : "🌙" },
+                    1: { label: "大部晴朗", icon: day ? "🌤️" : "🌙" },
+                    2: { label: "局部多云", icon: day ? "⛅" : "☁️" },
+                    3: { label: "阴天", icon: "☁️" },
+                    45: { label: "有雾", icon: "🌫️" },
+                    48: { label: "冻雾", icon: "🌫️" },
+                    51: { label: "小毛毛雨", icon: "🌦️" },
+                    53: { label: "毛毛雨", icon: "🌦️" },
+                    55: { label: "密毛毛雨", icon: "🌧️" },
+                    56: { label: "冻毛毛雨", icon: "🌧️" },
+                    57: { label: "强冻毛毛雨", icon: "🌧️" },
+                    61: { label: "小雨", icon: "🌦️" },
+                    63: { label: "中雨", icon: "🌧️" },
+                    65: { label: "大雨", icon: "🌧️" },
+                    66: { label: "小冻雨", icon: "🌧️" },
+                    67: { label: "强冻雨", icon: "🌧️" },
+                    71: { label: "小雪", icon: "🌨️" },
+                    73: { label: "中雪", icon: "❄️" },
+                    75: { label: "大雪", icon: "❄️" },
+                    77: { label: "雪粒", icon: "🌨️" },
+                    80: { label: "小阵雨", icon: "🌦️" },
+                    81: { label: "阵雨", icon: "🌧️" },
+                    82: { label: "强阵雨", icon: "🌧️" },
+                    85: { label: "小阵雪", icon: "🌨️" },
+                    86: { label: "强阵雪", icon: "❄️" },
+                    95: { label: "雷阵雨", icon: "⛈️" },
+                    96: { label: "雷暴冰雹", icon: "⛈️" },
+                    99: { label: "强雷暴冰雹", icon: "⛈️" }
+                };
+                return map[code] || { label: "多云", icon: day ? "⛅" : "☁️" };
+            };
+
+            const fetchJsonWithTimeout = async (url, timeoutMs = 4500) => {
+                const controller = typeof AbortController === "function" ? new AbortController() : null;
+                const timer = controller ? window.setTimeout(() => controller.abort(), timeoutMs) : null;
+                try {
+                    const res = await fetch(url, {
+                        signal: controller ? controller.signal : undefined,
+                        cache: "no-store"
+                    });
+                    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                    return await res.json();
+                } finally {
+                    if (timer) window.clearTimeout(timer);
+                }
+            };
+
+            const fetchIpGeo = async () => {
+                const providers = [
+                    async () => {
+                        const d = await fetchJsonWithTimeout("https://ipwho.is/");
+                        if (d.success === false) throw new Error("ipwho failed");
+                        return {
+                            city: d.city || "",
+                            region: d.region || "",
+                            country: d.country || "",
+                            lat: Number(d.latitude),
+                            lon: Number(d.longitude),
+                            timezone: d.timezone && d.timezone.id ? d.timezone.id : ""
+                        };
+                    },
+                    async () => {
+                        const d = await fetchJsonWithTimeout("https://get.geojs.io/v1/ip/geo.json");
+                        return {
+                            city: d.city || "",
+                            region: d.region || "",
+                            country: d.country || "",
+                            lat: Number(d.latitude),
+                            lon: Number(d.longitude),
+                            timezone: d.timezone || ""
+                        };
+                    },
+                    async () => {
+                        const d = await fetchJsonWithTimeout("https://ipapi.co/json/");
+                        if (d.error) throw new Error("ipapi failed");
+                        return {
+                            city: d.city || "",
+                            region: d.region || "",
+                            country: d.country_name || d.country || "",
+                            lat: Number(d.latitude),
+                            lon: Number(d.longitude),
+                            timezone: d.timezone || ""
+                        };
+                    }
+                ];
+
+                for (const run of providers) {
+                    try {
+                        const geo = await run();
+                        if (Number.isFinite(geo.lat) && Number.isFinite(geo.lon)) {
+                            return geo;
+                        }
+                    } catch (_) { /* try next provider */ }
+                }
+                return null;
+            };
+
+            const fetchWeather = async (lat, lon) => {
+                const url = `https://api.open-meteo.com/v1/forecast?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lon)}&current=temperature_2m,apparent_temperature,weather_code,is_day,wind_speed_10m,relative_humidity_2m&timezone=auto`;
+                const d = await fetchJsonWithTimeout(url, 5000);
+                if (!d || !d.current) return null;
+                return {
+                    temp: Math.round(Number(d.current.temperature_2m)),
+                    apparent: Math.round(Number(d.current.apparent_temperature)),
+                    code: Number(d.current.weather_code),
+                    isDay: Number(d.current.is_day),
+                    wind: Math.round(Number(d.current.wind_speed_10m)),
+                    humidity: Math.round(Number(d.current.relative_humidity_2m)),
+                    timezone: d.timezone || "",
+                    utcOffsetSeconds: typeof d.utc_offset_seconds === "number" ? d.utc_offset_seconds : null
+                };
+            };
+
+            const state = {
+                timeZone: "",
+                utcLabel: getBrowserOffsetLabel(),
+                cityLabel: "",
+                placeDetail: "",
+                weather: null,
+                lastDateMinute: -1
+            };
+
+            const formatTimeForZone = (now, timeZone) => {
+                if (timeZone) {
+                    try {
+                        const raw = new Intl.DateTimeFormat("zh-CN", {
+                            timeZone,
+                            hour: "2-digit",
+                            minute: "2-digit",
+                            second: "2-digit",
+                            hour12: false
+                        }).format(now);
+                        return raw.replace(/^24:/, "00:");
+                    } catch (_) { /* fallback below */ }
+                }
                 const hh = String(now.getHours()).padStart(2, "0");
                 const mm = String(now.getMinutes()).padStart(2, "0");
                 const ss = String(now.getSeconds()).padStart(2, "0");
-                clockEl.textContent = `UTC+8 · ${hh}:${mm}:${ss}`;
+                return `${hh}:${mm}:${ss}`;
             };
-            updateClock();
-            window.setInterval(updateClock, 1000);
+
+            const formatDateForZone = (now, timeZone) => {
+                try {
+                    const opts = {
+                        year: "numeric",
+                        month: "2-digit",
+                        day: "2-digit",
+                        weekday: "short"
+                    };
+                    if (timeZone) opts.timeZone = timeZone;
+                    return new Intl.DateTimeFormat("zh-CN", opts).format(now).replace(/\//g, "-");
+                } catch (_) {
+                    return now.toISOString().slice(0, 10);
+                }
+            };
+
+            const renderTelemetryClock = (forceDate = false) => {
+                const now = new Date();
+                clockEl.textContent = formatTimeForZone(now, state.timeZone);
+                if (locEl) {
+                    locEl.textContent = state.cityLabel || state.utcLabel;
+                }
+                const currentMinute = Math.floor(now.getTime() / 60000);
+                if (popDateEl && (forceDate || currentMinute !== state.lastDateMinute)) {
+                    state.lastDateMinute = currentMinute;
+                    popDateEl.textContent = `${formatDateForZone(now, state.timeZone)} · ${state.utcLabel}`;
+                }
+            };
+
+            const applyTelemetryData = (data) => {
+                if (!data) {
+                    if (popPlaceEl) popPlaceEl.textContent = `浏览器本地时区（${state.utcLabel}）`;
+                    renderTelemetryClock(true);
+                    return;
+                }
+
+                state.timeZone = (data.weather && data.weather.timezone) || (data.geo && data.geo.timezone) || "";
+                state.utcLabel = getTimezoneOffsetLabel(
+                    state.timeZone,
+                    data.weather ? data.weather.utcOffsetSeconds : null
+                );
+
+                const geo = data.geo || {};
+                state.cityLabel = localizeCity(geo.city, geo.region, geo.country);
+                const placeParts = [];
+                if (state.cityLabel) placeParts.push(state.cityLabel);
+                if (geo.region && geo.region !== geo.city && localizeCity(geo.region) !== state.cityLabel) {
+                    placeParts.push(geo.region);
+                }
+                if (geo.country) placeParts.push(geo.country);
+                state.placeDetail = placeParts.join(" · ") || state.utcLabel;
+
+                if (popPlaceEl) {
+                    popPlaceEl.textContent = state.placeDetail;
+                }
+
+                if (data.weather && Number.isFinite(data.weather.temp)) {
+                    state.weather = data.weather;
+                    const desc = decodeWeather(data.weather.code, data.weather.isDay);
+                    if (weatherIconEl) weatherIconEl.textContent = desc.icon;
+                    if (weatherTextEl) weatherTextEl.textContent = `${desc.label} ${data.weather.temp}°C`;
+                    if (weatherEl) weatherEl.hidden = false;
+                    if (popWeatherRowEl) popWeatherRowEl.hidden = false;
+                    if (popWeatherEl) {
+                        const details = [`${desc.icon} ${desc.label} ${data.weather.temp}°C`];
+                        if (Number.isFinite(data.weather.apparent)) details.push(`体感 ${data.weather.apparent}°C`);
+                        if (Number.isFinite(data.weather.humidity)) details.push(`湿度 ${data.weather.humidity}%`);
+                        if (Number.isFinite(data.weather.wind)) details.push(`风速 ${data.weather.wind} km/h`);
+                        popWeatherEl.textContent = details.join(" · ");
+                    }
+                    if (chipEl) {
+                        chipEl.setAttribute(
+                            "aria-label",
+                            `${state.cityLabel || state.utcLabel}当地时间与天气：${desc.label} ${data.weather.temp}°C，点击刷新`
+                        );
+                    }
+                } else {
+                    if (weatherEl) weatherEl.hidden = true;
+                    if (popWeatherRowEl) popWeatherRowEl.hidden = true;
+                }
+
+                renderTelemetryClock(true);
+            };
+
+            const loadTelemetry = async (forceRefresh = false) => {
+                if (!forceRefresh) {
+                    try {
+                        const raw = sessionStorage.getItem(CACHE_KEY);
+                        if (raw) {
+                            const cached = JSON.parse(raw);
+                            if (cached && cached.ts && Date.now() - cached.ts < CACHE_TTL_MS) {
+                                applyTelemetryData(cached);
+                                return;
+                            }
+                        }
+                    } catch (_) { /* ignore storage errors */ }
+                }
+
+                if (chipEl) chipEl.classList.add("is-loading");
+                if (forceRefresh && popPlaceEl) popPlaceEl.textContent = "正在刷新当地位置与天气…";
+                try {
+                    const geo = await fetchIpGeo();
+                    if (!geo) {
+                        applyTelemetryData(null);
+                        return;
+                    }
+                    let weather = null;
+                    try {
+                        weather = await fetchWeather(geo.lat, geo.lon);
+                    } catch (_) { /* keep geo + timezone even if weather fails */ }
+                    const payload = { ts: Date.now(), geo, weather };
+                    try {
+                        sessionStorage.setItem(CACHE_KEY, JSON.stringify(payload));
+                    } catch (_) { /* ignore */ }
+                    applyTelemetryData(payload);
+                } finally {
+                    if (chipEl) chipEl.classList.remove("is-loading");
+                }
+            };
+
+            renderTelemetryClock(true);
+            window.setInterval(() => renderTelemetryClock(false), 1000);
+            loadTelemetry(false);
+
+            if (chipEl) {
+                chipEl.addEventListener("click", (e) => {
+                    spawnParticleBurst(e.clientX, e.clientY, "accent");
+                    loadTelemetry(true);
+                });
+            }
         }
 
         // Kinetic Focus Rotor

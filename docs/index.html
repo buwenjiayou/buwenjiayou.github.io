@@ -23,7 +23,7 @@
             }
         })();
     </script>
-    <link rel="stylesheet" href="assets/spatial.css?v=6415e36e">
+    <link rel="stylesheet" href="assets/spatial.css?v=30b84ec1">
 </head>
 <body data-root-prefix="./">
     <div class="spatial-canvas" aria-hidden="true">
@@ -73,10 +73,34 @@
                                 <span class="status-dot" aria-hidden="true"></span>
                                 <span>学术与技术随笔</span>
                             </span>
-                            <span class="live-telemetry-chip" aria-label="本地时间">
-                                <span class="telemetry-wave" aria-hidden="true"><i></i><i></i><i></i></span>
-                                <span id="liveTelemetryClock">UTC+8 · --:--:--</span>
-                            </span>
+                            <div class="live-telemetry-wrap" id="liveTelemetryWrap">
+                                <button class="live-telemetry-chip" id="liveTelemetryChip" type="button" aria-label="当地 IP 时间与天气，点击刷新">
+                                    <span class="telemetry-wave" aria-hidden="true"><i></i><i></i><i></i></span>
+                                    <span class="telemetry-loc" id="liveTelemetryLoc">本地</span>
+                                    <span class="telemetry-sep" aria-hidden="true">·</span>
+                                    <span class="telemetry-clock" id="liveTelemetryClock">--:--:--</span>
+                                    <span class="telemetry-weather" id="liveTelemetryWeather" hidden>
+                                        <span class="telemetry-divider" aria-hidden="true"></span>
+                                        <span class="telemetry-weather-icon" id="liveTelemetryWeatherIcon" aria-hidden="true"></span>
+                                        <span class="telemetry-weather-text" id="liveTelemetryWeatherText"></span>
+                                    </span>
+                                </button>
+                                <div class="telemetry-popover" id="liveTelemetryPopover" role="status" aria-live="polite">
+                                    <div class="telemetry-pop-row">
+                                        <span class="telemetry-pop-label">IP 属地</span>
+                                        <span class="telemetry-pop-value" id="telemetryPopPlace">正在识别当地位置…</span>
+                                    </div>
+                                    <div class="telemetry-pop-row">
+                                        <span class="telemetry-pop-label">当地日期</span>
+                                        <span class="telemetry-pop-value" id="telemetryPopDate">--</span>
+                                    </div>
+                                    <div class="telemetry-pop-row" id="telemetryPopWeatherRow" hidden>
+                                        <span class="telemetry-pop-label">实时天气</span>
+                                        <span class="telemetry-pop-value" id="telemetryPopWeather">--</span>
+                                    </div>
+                                    <div class="telemetry-pop-foot">点击胶囊刷新实时位置与天气</div>
+                                </div>
+                            </div>
                         </div>
                         <div class="hero-copy">
                             <h1 class="hero-title">布文的个人博客</h1>
@@ -318,6 +342,6 @@
     </button>
 
     <script src="assets/search-data.js?v=6933ef43"></script>
-    <script src="assets/spatial.js?v=3a579fed"></script>
+    <script src="assets/spatial.js?v=f84c321c"></script>
 </body>
 </html>
