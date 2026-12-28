@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="通过 SSH 反向隧道将本地代理端口映射到 AutoDL 远程服务器，配置代理环境变量并验证连通性，实现远程直连 Antigravity 官方账号。">
+    <link rel="icon" href="../assets/avatar.jpg">
+    <link rel="alternate" type="application/rss+xml" title="布文的博客" href="../rss.xml">
+    <title>AutoDL 远程服务器借用本地代理，直连 Antigravity 官方账号指南 - 布文的博客</title>
+    <script>
+        (function () {
+            try {
+                const saved = localStorage.getItem("site-theme");
+                const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+                document.documentElement.dataset.theme = saved || (prefersDark ? "dark" : "light");
+            } catch (_) {
+                document.documentElement.dataset.theme = "light";
+            }
+        })();
+    </script>
+    <link rel="stylesheet" href="../assets/spatial.css?v=6415e36e">
+</head>
+<body data-root-prefix="../">
+    <div class="reading-progress" aria-hidden="true"><div class="reading-progress-bar" id="readingProgressBar"></div></div>
+    <div class="spatial-canvas" aria-hidden="true">
+        <div class="spatial-orb orb-1"></div>
+        <div class="spatial-orb orb-2"></div>
+        <div class="spatial-orb orb-3"></div>
+        <div class="spatial-orb orb-4"></div>
+        <div class="spatial-grid"></div>
+        <div class="spatial-grain"></div>
+    </div>
+    <div class="site-shell reading-shell">
+        <div class="topbar-wrap">
+            <header class="topbar">
+                <a class="brand" href="../" aria-label="返回首页">
+                    <img class="brand-avatar" src="../assets/avatar.jpg" alt="布文头像">
+                    <span class="brand-title">布文的博客</span>
+                </a>
+                <div class="nav-cluster">
+                    <nav class="nav" aria-label="站点导航">
+                        <a href="../">主页</a>
+                        <a href="../tag.html">标签</a>
+                        <a href="../rss.html">RSS</a>
+                        <a href="https://github.com/buwenjiayou" target="_blank" rel="noopener noreferrer">GitHub<svg class="nav-ext-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7"></path><path d="M7 7h10v10"></path></svg></a>
+                    </nav>
+                    <span class="nav-divider" aria-hidden="true"></span>
+                    <button class="cmdk-trigger" type="button" data-cmdk-open aria-label="打开站内搜索 (Ctrl+K)">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
+                        <span>搜索</span>
+                        <kbd class="cmdk-kbd">⌘K</kbd>
+                    </button>
+                    <button class="theme-toggle" type="button" aria-label="切换明暗主题" onclick="toggleTheme(event)">
+                        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path><path d="M2 12h2"></path><path d="M20 12h2"></path><path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path></svg>
+                        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg>
+                    </button>
+                </div>
+            </header>
+        </div>
+        <main class="reading-layout">
+            <div>
+                <article class="article-sheet glass-surface">
+                    <header class="article-header">
+                        <a class="article-back" href="../">← 返回主页</a>
+                        <h1>AutoDL 远程服务器借用本地代理，直连 Antigravity 官方账号指南</h1>
+                        <div class="article-meta-bar">
+                            <time datetime="2026-12-28">2026-12-28</time>
+                            <span class="meta-sep">·</span>
+                            <span>约 2 分钟阅读</span>
+                            <span class="meta-sep">·</span>
+                            <span>636 字</span>
+                            <div class="tag-row"><a class="tag-pill" href="../tag.html#AI">#AI</a><a class="tag-pill" href="../tag.html#%E5%B7%A5%E4%BD%9C%E6%B5%81">#工作流</a><a class="tag-pill" href="../tag.html#%E5%B7%A5%E5%85%B7">#工具</a></div>
+                        </div>
+                        <div class="article-toolbar">
+                            <button class="action-chip like-button" type="button" data-like-slug="autodl-ssh-proxy-antigravity" aria-pressed="false" title="保存在当前浏览器">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path></svg>
+                        <span class="like-label">点亮这篇</span>
+                    </button><button class="action-chip" type="button" data-share-url="https://blog.buwen.homes/post/autodl-ssh-proxy-antigravity.html">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
+                        <span>分享链接</span>
+                    </button>
+                        </div>
+                    </header>
+                    <div class="prose">
+<p><strong>核心原理</strong>：通过 <strong>SSH 反向隧道</strong>，把你本地电脑的代理端口（如 <code>7890</code>）映射给远程服务器（如 <code>17891</code>），服务器上的流量就能借道本地网络访问 Google / Antigravity。</p>
+<hr>
+<h2 id="sec-1">1. 查看本地代理端口（Windows）</h2>
+<p>先开启本地代理软件，在 PowerShell 运行：</p>
+<div class="code-window">
+    <div class="code-window-bar">
+        <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="code-lang">POWERSHELL</span>
+        <button class="code-copy-btn" type="button">复制代码</button>
+    </div>
+    <pre><code class="language-powershell">Get-ItemProperty &#x27;HKCU:\Software\Microsoft\Windows\CurrentVersion\Internet Settings&#x27; | Select-Object ProxyEnable, ProxyServer</code></pre>
+</div>
+<p>确认 <code>ProxyEnable</code> 为 <code>1</code>，记下 <code>ProxyServer</code> 里的端口号（如 <code>127.0.0.1:7890</code> 中的 <code>7890</code>）。</p>
+<hr>
+<h2 id="sec-2">2. 配置 SSH 免密登录</h2>
+<blockquote><p>用公私钥替代每次输密码，方便工具自动连接。</p></blockquote>
+<p>在本地 PowerShell 生成密钥并查看公钥（已有密钥可跳过第一行）：</p>
+<div class="code-window">
+    <div class="code-window-bar">
+        <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="code-lang">POWERSHELL</span>
+        <button class="code-copy-btn" type="button">复制代码</button>
+    </div>
+    <pre><code class="language-powershell">ssh-keygen -t ed25519
+type $env:USERPROFILE\.ssh\id_ed25519.pub</code></pre>
+</div>
+<p>复制输出的整行公钥，粘贴到 AutoDL 控制台「设置 → SSH 公钥」保存。</p>
+<hr>
+<h2 id="sec-3">3. 配置本地 SSH 反向隧道</h2>
+<p>打开 <code>C:\Users\&lt;你的用户名&gt;\.ssh\config</code>（没有就新建，不带 <code>.txt</code> 后缀），写入对应实例信息：</p>
+<div class="code-window">
+    <div class="code-window-bar">
+        <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="code-lang">SSHCONFIG</span>
+        <button class="code-copy-btn" type="button">复制代码</button>
+    </div>
+    <pre><code class="language-sshconfig">Host autodl
+    HostName connect.xxx.seetacloud.com
+    Port 12345
+    User root
+    RemoteForward 127.0.0.1:17891 127.0.0.1:7890
+    ServerAliveInterval 30
+    ServerAliveCountMax 3</code></pre>
+</div>
+<ul><li><code>HostName</code> / <code>Port</code>：从 AutoDL 登录指令 <code>ssh -p 12345 root@connect.xxx.seetacloud.com</code> 中拆出。</li><li><code>RemoteForward</code>：把本地 <code>7890</code>（代理端口）映射为服务器上的 <code>17891</code>（可自定义）。</li><li><code>ServerAliveInterval 30</code>：每 30 秒发一次心跳，防止空闲断连。</li></ul>
+<hr>
+<h2 id="sec-4">4. 连接服务器并配置代理环境变量</h2>
+<p><strong>第一步</strong>：本地 PowerShell 连上服务器（使用期间保持不断开）：</p>
+<div class="code-window">
+    <div class="code-window-bar">
+        <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="code-lang">POWERSHELL</span>
+        <button class="code-copy-btn" type="button">复制代码</button>
+    </div>
+    <pre><code class="language-powershell">ssh autodl</code></pre>
+</div>
+<p><strong>第二步</strong>：在 AutoDL 终端执行下面命令（<strong>每台新实例仅需第一次运行一次</strong>，以后重连或重启无需再跑，也不要重复执行）：</p>
+<div class="code-window">
+    <div class="code-window-bar">
+        <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="code-lang">BASH</span>
+        <button class="code-copy-btn" type="button">复制代码</button>
+    </div>
+    <pre><code class="language-bash">cat &lt;&lt;&#x27;EOF&#x27; &gt; /tmp/proxy_head
+export http_proxy=&quot;http://127.0.0.1:17891&quot;
+export https_proxy=&quot;$http_proxy&quot;
+export HTTP_PROXY=&quot;$http_proxy&quot;
+export HTTPS_PROXY=&quot;$http_proxy&quot;
+export no_proxy=&quot;127.0.0.1,localhost&quot;
+EOF
+cat ~/.bashrc &gt;&gt; /tmp/proxy_head &amp;&amp; mv /tmp/proxy_head ~/.bashrc &amp;&amp; source ~/.bashrc</code></pre>
+</div>
+<blockquote><p>写到 <code>~/.bashrc</code> <strong>最顶部</strong>的原因：远程工具后台拉起的非交互式终端会跳过文件后面的配置，放最前面才能确保 Antigravity 读到代理。</p></blockquote>
+<hr>
+<h2 id="sec-5">5. 验证连通性</h2>
+<p>在 AutoDL 终端测试 Antigravity 主站与 AI 后端：</p>
+<div class="code-window">
+    <div class="code-window-bar">
+        <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="code-lang">BASH</span>
+        <button class="code-copy-btn" type="button">复制代码</button>
+    </div>
+    <pre><code class="language-bash">curl -sS -o /dev/null -w &quot;HTTP %{http_code}\n&quot; --max-time 20 https://antigravity.google
+curl -sS -o /dev/null -w &quot;HTTP %{http_code}\n&quot; --max-time 20 https://cloudcode-pa.googleapis.com</code></pre>
+</div>
+<ul><li>主站返回 <code>HTTP 200</code>、后端返回非 <code>000</code>（如 <code>404</code>/<code>401</code>/<code>403</code>，表示已连上服务器只是未带登录凭证）即说明代理链路已通。</li></ul>
+<hr>
+<h2 id="sec-6">6. 在 Antigravity 中连接并使用</h2>
+<ol><li>保持本地代理开启，且本地 Antigravity 已登录官方 Google 账号。</li><li>在 Antigravity 中点击 <strong>Connect over SSH</strong>，选择刚配好的 <code>autodl</code>。</li><li>打开服务器项目目录，发一条测试消息确认能正常回复即可。</li></ol>
+<hr>
+<h2 id="sec-7">3 个日常避坑提示</h2>
+<ul><li><strong>重启 / 换卡后</strong>：只需更新本地 <code>~/.ssh/config</code> 里的 <code>HostName</code> 和 <code>Port</code>。</li><li><strong>别混用学术加速</strong>：不要同时跑 AutoDL 的 <code>source /etc/network_turbo</code>，它会覆盖上面配好的代理变量。</li><li><strong>无隧道时恢复直连</strong>：在网页端 JupyterLab 等没开本地隧道的终端里，若 <code>pip</code>/<code>apt</code> 报错，执行 <code>unset http_proxy https_proxy HTTP_PROXY HTTPS_PROXY</code> 即可临时关闭代理。</li></ul>
+<hr>
+<p><a href="https://blog.csdn.net/TP567/article/details/173193725?fromshare=blogdetail&amp;sharetype=blogdetail&amp;sharerId=173193725&amp;sharerefer=PC&amp;sharesource=TP567&amp;sharefrom=from_link" target="_blank" rel="noopener noreferrer">CSDN 原文链接</a></p>
+                    </div>
+                    <div class="article-end-divider">
+                        <span class="end-note">如果这篇文章对你有启发，欢迎点亮留念或来信交流。</span>
+                        <button class="action-chip like-button" type="button" data-like-slug="autodl-ssh-proxy-antigravity" aria-pressed="false" title="保存在当前浏览器">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path></svg>
+                        <span class="like-label">点亮这篇</span>
+                    </button>
+                    </div>
+                </article>
+                <nav class="post-neighbors" aria-label="相邻文章"><a class="neighbor-card spotlight-card is-next" href="claude-codex-antigravity-workflow.html">
+                        <span class="neighbor-label">更早一篇 · 2026-12-08 →</span>
+                        <span class="neighbor-title">实习后，我把 Claude+Codex+Agy 科研工作流开源了</span>
+                    </a></nav>
+            </div>
+            <aside class="toc-aside" aria-label="文章目录">
+                <div class="toc-card glass-surface">
+                    <div class="toc-head">
+                        <span>本页目录</span>
+                        <span class="toc-progress-text" id="tocProgressText">0%</span>
+                    </div>
+                    <nav class="toc-nav">
+                        <a class="toc-link level-2" href="#sec-1">1. 查看本地代理端口（Windows）</a><a class="toc-link level-2" href="#sec-2">2. 配置 SSH 免密登录</a><a class="toc-link level-2" href="#sec-3">3. 配置本地 SSH 反向隧道</a><a class="toc-link level-2" href="#sec-4">4. 连接服务器并配置代理环境变量</a><a class="toc-link level-2" href="#sec-5">5. 验证连通性</a><a class="toc-link level-2" href="#sec-6">6. 在 Antigravity 中连接并使用</a><a class="toc-link level-2" href="#sec-7">3 个日常避坑提示</a>
+                    </nav>
+                </div>
+            </aside>
+        </main>
+        <footer class="site-footer">
+            <span>Copyright © <span id="copyrightYear"></span> 布文的博客</span>
+            <div class="footer-links">
+                <a href="../tag.html">标签归档</a>
+                <a href="../rss.html">RSS 订阅</a>
+                <a href="https://github.com/buwenjiayou" target="_blank" rel="noopener noreferrer">GitHub</a>
+            </div>
+        </footer>
+    </div>
+    <button class="back-to-top" id="backToTop" type="button" aria-label="返回顶部">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"></path></svg>
+    </button>
+    <script src="../assets/search-data.js?v=6933ef43"></script>
+    <script src="../assets/spatial.js?v=3a579fed"></script>
+</body>
+</html>

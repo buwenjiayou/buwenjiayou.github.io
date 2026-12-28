@@ -9,6 +9,13 @@
     <generator>scripts/build_posts.py</generator>
     <atom:link href="https://blog.buwen.homes/rss.xml" rel="self" type="application/rss+xml" />
     <item>
+      <title>AutoDL 远程服务器借用本地代理，直连 Antigravity 官方账号指南</title>
+      <link>https://blog.buwen.homes/post/autodl-ssh-proxy-antigravity.html</link>
+      <guid isPermaLink="true">https://blog.buwen.homes/post/autodl-ssh-proxy-antigravity.html</guid>
+      <description>通过 SSH 反向隧道将本地代理端口映射到 AutoDL 远程服务器，配置代理环境变量并验证连通性，实现远程直连 Antigravity 官方账号。</description>
+      <pubDate>Mon, 28 Dec 2026 00:00:00 +0000</pubDate>
+    </item>
+    <item>
       <title>实习后，我把 Claude+Codex+Agy 科研工作流开源了</title>
       <link>https://blog.buwen.homes/post/claude-codex-antigravity-workflow.html</link>
       <guid isPermaLink="true">https://blog.buwen.homes/post/claude-codex-antigravity-workflow.html</guid>
