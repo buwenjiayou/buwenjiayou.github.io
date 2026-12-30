@@ -121,43 +121,44 @@
         return S_MAP[S_MAP.length - 1];
     }
 
-    // Choreography tracks
-    const trHeroDolly = createTrack([[3.2, 0.0], [3.8, 0.55], [4.5, 1.9], [5.4, 2.55], [7.0, 2.85], [10.0, 1.8], [12.0, 0.0]]);
-    const trHeroYaw = createTrack([[3.2, 0.0], [4.6, 0.16], [7.0, 0.12], [11.5, 0.0]]);
-    const trHeroDrop = createTrack([[3.2, 0.0], [4.6, 0.22], [7.2, 0.16], [11.0, 0.0]]);
-    const trHeroWave = createTrack([[3.2, 0.03], [4.0, 0.14], [5.2, 0.22], [7.2, 0.12], [10.0, 0.06]]);
-    const trHeroWallX = createTrack([[3.2, 0.49], [3.8, 0.51], [4.8, 0.55], [7.2, 0.58], [11.0, 0.92]]);
-    const trHeroAlpha = createTrack([[3.2, 1.0], [6.8, 0.95], [8.6, 0.48], [10.8, 0.0]]);
-    const trHeroShiftX = createTrack([[3.2, 0.0], [8.8, 0.0], [11.2, 0.42]]);
-    const trHeroWallGlow = createTrack([[3.2, 0.35], [3.6, 1.0], [6.8, 0.95], [8.2, 0.0]]);
-    const trBokehScroll = createTrack([[3.2, 1.0], [4.8, 0.0]]);
+    // Choreography tracks — smooth, stepless evolution with zero abrupt spins or pops
+    const trHeroDolly = createTrack([[3.2, 0.0], [4.5, 0.5], [6.5, 1.4], [9.0, 2.0], [12.0, 0.6]]);
+    const trHeroYaw = createTrack([[3.2, 0.0], [5.8, 0.14], [9.0, 0.10], [12.5, 0.0]]);
+    const trHeroDrop = createTrack([[3.2, 0.0], [6.0, 0.18], [9.5, 0.12], [12.5, 0.0]]);
+    const trHeroWave = createTrack([[3.2, 0.03], [5.0, 0.12], [7.5, 0.18], [10.5, 0.10]]);
+    const trHeroWallX = createTrack([[3.2, 0.49], [5.0, 0.52], [7.5, 0.58], [11.5, 0.90]]);
+    const trHeroAlpha = createTrack([[3.2, 1.0], [6.8, 0.86], [9.6, 0.34], [12.2, 0.0]]);
+    const trHeroShiftX = createTrack([[3.2, 0.0], [8.0, 0.04], [12.0, 0.40]]);
+    const trHeroWallGlow = createTrack([[3.2, 0.32], [4.4, 0.92], [7.2, 0.72], [9.6, 0.0]]);
+    const trBokehScroll = createTrack([[3.2, 1.0], [6.2, 0.0]]);
 
-    const trBrushReveal = createTrack([[4.2, 0.0], [4.65, 0.16], [5.0, 0.42], [5.4, 0.72], [5.95, 1.0]]);
-    const trBrushDroop = createTrack([[4.6, 2.05], [7.0, 1.9], [7.7, 0.85], [8.3, 0.22], [9.4, 0.08]]);
-    const trBrushSpread = createTrack([[4.6, 0.96], [6.8, 1.05], [8.0, 1.65], [9.4, 2.08]]);
-    const trBrushNodeX = createTrack([[4.2, 0.59], [7.0, 0.60], [8.4, 0.86], [9.8, 1.06]]);
-    const trBrushNodeY = createTrack([[4.2, 0.50], [7.0, 0.50], [8.4, 0.34], [9.8, 0.20]]);
-    const trBrushAlpha = createTrack([[4.1, 0.0], [4.45, 0.95], [9.4, 0.95], [10.9, 0.35], [12.1, 0.0]]);
-    const trWall2X = createTrack([[8.4, 0.38], [9.1, 0.49], [9.8, 0.57], [10.7, 0.63], [11.6, 0.70]]);
-    const trWall2Glow = createTrack([[8.4, 0.0], [9.0, 1.0], [10.3, 0.85], [11.3, 0.0]]);
+    const trBrushReveal = createTrack([[4.2, 0.0], [5.6, 0.35], [7.2, 0.78], [8.8, 1.0]]);
+    const trBrushDroop = createTrack([[4.6, 1.85], [7.5, 1.35], [9.6, 0.48], [11.8, 0.10]]);
+    const trBrushSpread = createTrack([[4.6, 1.0], [7.8, 1.35], [10.5, 1.88], [12.5, 2.05]]);
+    const trBrushNodeX = createTrack([[4.2, 0.62], [7.5, 0.68], [10.2, 0.88], [12.8, 1.06]]);
+    const trBrushNodeY = createTrack([[4.2, 0.50], [7.5, 0.46], [10.2, 0.34], [12.8, 0.22]]);
+    const trBrushAlpha = createTrack([[4.2, 0.0], [5.8, 0.88], [10.0, 0.86], [12.2, 0.40], [14.2, 0.0]]);
+    const trWall2X = createTrack([[8.0, 0.40], [9.6, 0.50], [11.4, 0.60], [13.2, 0.72]]);
+    const trWall2Glow = createTrack([[8.0, 0.0], [9.4, 0.85], [11.5, 0.60], [13.2, 0.0]]);
 
-    const trBeamReveal = createTrack([[9.0, 0.0], [9.45, 0.35], [10.0, 0.78], [10.5, 1.0]]);
-    const trBeamAnchorX = createTrack([[9.0, 0.52], [9.8, 0.59], [10.5, 0.63], [12.0, 0.50]]);
-    const trBeamRoll = createTrack([[9.0, 0.0], [12.0, -0.35], [12.6, -0.62], [13.2, -1.35], [13.7, -2.55], [14.5, -Math.PI]]);
-    const trMorphHourglass = createTrack([[12.2, 0.0], [13.1, 0.32], [13.8, 0.88], [14.2, 1.0]]);
-    const trHourglassRadius = createTrack([[12.2, 0.42], [13.3, 0.68], [14.1, 1.12], [15.4, 1.18], [16.3, 0.04]]);
-    const trHourglassTwist = createTrack([[12.8, 0.55], [14.0, 2.25], [15.4, 2.75], [16.3, 0.3]]);
-    const trMorphTube = createTrack([[15.75, 0.0], [16.45, 1.0]]);
-    const trTubeScale = createTrack([[15.8, 0.72], [16.6, 0.92], [17.4, 1.16], [18.1, 1.56], [18.6, 1.92]]);
-    const trTubePushZ = createTrack([[15.8, 0.0], [16.7, 0.7], [17.5, 1.65], [18.2, 3.2], [18.6, 4.35]]);
-    const trTubeTiltX = createTrack([[15.8, 0.0], [17.2, 0.38], [18.5, 0.85]]);
-    const trBeamAlpha = createTrack([[8.95, 0.0], [9.25, 1.0], [18.1, 1.0], [18.7, 0.0]]);
+    // Gentle wide morph from Beam -> Hourglass -> Tube with no abrupt snap around Scene 2 -> Scene 3
+    const trBeamReveal = createTrack([[8.0, 0.0], [9.6, 0.52], [11.4, 1.0]]);
+    const trBeamAnchorX = createTrack([[8.0, 0.54], [10.4, 0.56], [12.8, 0.50]]);
+    const trBeamRoll = createTrack([[8.0, 0.0], [11.2, -0.32], [14.0, -0.78], [16.4, -1.15]]);
+    const trMorphHourglass = createTrack([[10.4, 0.0], [12.4, 0.42], [14.4, 0.92], [15.4, 1.0]]);
+    const trHourglassRadius = createTrack([[10.4, 0.48], [12.8, 0.84], [14.8, 1.12], [16.2, 1.02], [17.4, 0.06]]);
+    const trHourglassTwist = createTrack([[10.8, 0.45], [13.2, 1.45], [15.4, 2.35], [17.4, 0.45]]);
+    const trMorphTube = createTrack([[16.2, 0.0], [17.6, 1.0]]);
+    const trTubeScale = createTrack([[16.2, 0.78], [17.4, 1.08], [18.4, 1.52], [19.2, 1.88]]);
+    const trTubePushZ = createTrack([[16.2, 0.0], [17.4, 1.1], [18.4, 2.6], [19.2, 4.1]]);
+    const trTubeTiltX = createTrack([[16.2, 0.0], [17.8, 0.42], [19.2, 0.82]]);
+    const trBeamAlpha = createTrack([[8.0, 0.0], [10.4, 0.92], [17.8, 0.92], [19.1, 0.0]]);
 
-    const trIrisAlpha = createTrack([[18.45, 0.0], [18.95, 1.0], [21.5, 0.95], [22.6, 0.76]]);
-    const trIrisInner = createTrack([[18.5, 0.02], [19.0, 0.08], [19.6, 0.16], [20.5, 0.32], [22.6, 0.36]]);
-    const trIrisOuter = createTrack([[18.5, 0.05], [19.0, 0.18], [19.6, 0.44], [20.5, 0.92], [22.6, 1.04]]);
-    const trIrisTilt = createTrack([[18.5, 0.82], [20.6, 0.48], [22.6, 0.42]]);
-    const trIrisY = createTrack([[18.5, 0.50], [20.8, 0.34], [22.6, 0.28]]);
+    const trIrisAlpha = createTrack([[18.1, 0.0], [19.2, 0.95], [21.5, 0.88], [22.6, 0.74]]);
+    const trIrisInner = createTrack([[18.1, 0.02], [19.2, 0.12], [20.6, 0.28], [22.6, 0.36]]);
+    const trIrisOuter = createTrack([[18.1, 0.08], [19.2, 0.34], [20.6, 0.84], [22.6, 1.02]]);
+    const trIrisTilt = createTrack([[18.1, 0.78], [20.6, 0.48], [22.6, 0.42]]);
+    const trIrisY = createTrack([[18.1, 0.48], [20.8, 0.34], [22.6, 0.28]]);
 
     /* ----------------------------------------------------------------------
        2. Text Scramble Decoder (Safe for CJK + Latin)
@@ -226,13 +227,17 @@
     const railButtons = Array.from(document.querySelectorAll("[data-rail-tau]"));
     const headerWrap = document.querySelector(".topbar-wrap");
 
+    // Keep layers promoted continuously without toggling `visibility` (prevents mobile compositor layer churn)
     function setSceneVisibility(el, opacity, offsetY, scale = 1) {
         if (!el) return;
         const o = clamp(opacity, 0, 1);
         el.style.opacity = o.toFixed(3);
-        el.style.transform = `translate3d(0, ${offsetY.toFixed(1)}px, 0) scale(${scale.toFixed(3)})`;
-        el.style.pointerEvents = o > 0.12 ? "auto" : "none";
-        el.style.visibility = o > 0.01 ? "visible" : "hidden";
+        el.style.transform = `translate3d(0, ${offsetY.toFixed(2)}px, 0) scale(${scale.toFixed(3)})`;
+        const interactive = o > 0.18;
+        if (el._interactive !== interactive) {
+            el._interactive = interactive;
+            el.style.pointerEvents = interactive ? "auto" : "none";
+        }
     }
 
     function scrollToTauSmooth(targetTau) {
@@ -272,30 +277,34 @@
         });
     }
 
+    // Smooth stepless bell-curve opacity + continuous gentle parallax drift (zero hard stops or snaps)
     function updateDom(tau, introSec, outsideRatio, goalScroll) {
-        const vh = Math.max(600, window.innerHeight);
+        // Scene 1: Hero — continuous gentle lift as user scrolls away (τ 3.2 -> 8.6)
+        const s1Prog = clamp((tau - 3.2) / 5.4, 0, 1);
+        const s1Exit = smoothstep(5.4, 8.6, tau);
+        setSceneVisibility(scenes.s1, 1 - s1Exit, -s1Prog * 96, 1 - s1Exit * 0.02);
 
-        // Scene 1: Hero (holds cleanly through τ 6.6, cross-fades out τ 6.6..8.0)
-        const s1Exit = smoothstep(6.6, 8.0, tau);
-        setSceneVisibility(scenes.s1, 1 - s1Exit, -s1Exit * Math.min(vh * 0.22, 180), 1 - s1Exit * 0.025);
-
-        // Scene 2: Research & AI Workflow (cross-fades in τ 7.4..8.5, holds to 12.6, exits τ 12.6..14.0)
-        const s2In = smoothstep(7.4, 8.5, tau);
-        const s2Out = smoothstep(12.6, 14.0, tau);
+        // Scene 2: Research & AI Workflow — continuous upward glide (6.8..9.2 -> 11.4..13.6)
+        const s2In = smoothstep(6.8, 9.2, tau);
+        const s2Out = smoothstep(11.4, 13.6, tau);
         const s2Op = s2In * (1 - s2Out);
-        setSceneVisibility(scenes.s2, s2Op, (1 - s2In) * 32 - s2Out * 44);
+        const s2Life = clamp((tau - 6.8) / (13.6 - 6.8), 0, 1);
+        const s2Y = lerp(52, -62, s2Life);
+        setSceneVisibility(scenes.s2, s2Op, s2Y, lerp(0.985, 1.0, s2In) * lerp(1.0, 0.985, s2Out));
 
-        // Scene 3: Long-Termism & Clarity (cross-fades in τ 13.4..14.5, holds to 18.2, hands off to workspace τ 18.2..19.6)
-        const s3In = smoothstep(13.4, 14.5, tau);
-        const s3Out = smoothstep(18.2, 19.6, tau);
+        // Scene 3: Long-Termism & Clarity — rises cleanly from below as Scene 2 glides up & out (12.6..14.8 -> 17.4..19.8)
+        const s3In = smoothstep(12.6, 14.8, tau);
+        const s3Out = smoothstep(17.4, 19.8, tau);
         const s3Op = s3In * (1 - s3Out);
-        setSceneVisibility(scenes.s3, s3Op, (1 - s3In) * 32 - s3Out * 46);
+        const s3Life = clamp((tau - 12.6) / (19.8 - 12.6), 0, 1);
+        const s3Y = lerp(56, -54, s3Life);
+        setSceneVisibility(scenes.s3, s3Op, s3Y, lerp(0.985, 1.0, s3In) * lerp(1.0, 0.985, s3Out));
 
         // Scroll cue fades after initial scroll
         if (scrollHint) {
             const cueOp = 1 - smoothstep(0.05, 1.35, goalScroll);
             scrollHint.style.opacity = cueOp.toFixed(3);
-            scrollHint.style.transform = `translate3d(-50%, ${(1 - cueOp) * 14}px, 0)`;
+            scrollHint.style.transform = `translate3d(-50%, ${((1 - cueOp) * 14).toFixed(1)}px, 0)`;
         }
 
         // Workspace Deck 3D perspective lift rising seamlessly right behind Scene 3
@@ -313,8 +322,8 @@
             }
         }
 
-        // Chapter rail progress + active state
-        if (rail) {
+        // Chapter rail progress + active state (desktop only)
+        if (rail && !isMobile) {
             const pct = clamp(goalScroll / 18, 0, 1);
             if (railFill) railFill.style.transform = `scaleY(${pct.toFixed(4)})`;
             const activeKey =
@@ -324,16 +333,23 @@
             railButtons.forEach((btn) => {
                 btn.classList.toggle("is-active", btn.dataset.railTau === activeKey);
             });
-            // Hide rail completely once scrolled into the workspace so it never overlaps cards
             const hideRail = outsideRatio > 0.02 || tau >= 19.8;
             rail.classList.toggle("is-hidden", hideRail);
             rail.classList.remove("is-dimmed");
         }
 
-        // Topbar adapts once past the hero cinema stage
+        // Topbar adapts once past the hero cinema stage (only touch classList when state flips)
         if (headerWrap) {
-            headerWrap.classList.toggle("is-scrolled", window.scrollY > 40);
-            headerWrap.classList.toggle("in-workspace", outsideRatio > 0.04 || tau > 19.6);
+            const scrolled = window.scrollY > 40;
+            const inWs = outsideRatio > 0.04 || tau > 19.6;
+            if (headerWrap._scrolled !== scrolled) {
+                headerWrap._scrolled = scrolled;
+                headerWrap.classList.toggle("is-scrolled", scrolled);
+            }
+            if (headerWrap._inWs !== inWs) {
+                headerWrap._inWs = inWs;
+                headerWrap.classList.toggle("in-workspace", inWs);
+            }
         }
     }
 
@@ -352,7 +368,10 @@
 
         const hasFloat = !isMobile && Boolean(gl.getExtension("EXT_color_buffer_float"));
         if (hasFloat) gl.getExtension("OES_texture_float_linear");
+        // Mobile draws directly to default screen framebuffer in a single pass (0 FBO overhead, 0 texture readback)
+        const useFbo = !isMobile;
         const useBloom = !isMobile;
+        const ARC_STEPS = isMobile ? 8 : 16;
 
         function compile(type, src) {
             const sh = gl.createShader(type);
@@ -479,14 +498,14 @@
                 float speed = 0.65 + aSeed2.z * 0.8;
 
                 float arc = u * clamp(uReveal, 0.0, 1.0);
-                float ds = (arc * sLen) / 16.0;
+                float ds = (arc * sLen) / ${ARC_STEPS}.0;
                 float x = 0.0;
                 float y = 0.0;
                 float z = 0.0;
                 float az = (aSeed1.z - 0.5) * 1.15;
 
-                for (int i = 0; i < 16; i++) {
-                    float f = (float(i) + 0.5) / 16.0;
+                for (int i = 0; i < ${ARC_STEPS}; i++) {
+                    float f = (float(i) + 0.5) / ${ARC_STEPS}.0;
                     float sd = f * arc;
                     float bend = mix(1.0 - exp(-sd * 4.2), 1.0 - exp(-sd * sd * 7.5), aSeed1.y);
                     float waveFade = smoothstep(0.0, 0.34, sd);
@@ -584,9 +603,9 @@
             float tubeShadeN = 1.0;
 
             vec3 p = evalPoint(u, edgeFade, tubeShade);
-            float du = 0.014;
+            float du = 0.018;
             vec3 pNext = evalPoint(min(1.0, u + du), edgeFadeN, tubeShadeN);
-            vec3 pPrev = evalPoint(max(0.0, u - du), edgeFadeN, tubeShadeN);
+            vec3 pPrev = ${isMobile ? "p" : "evalPoint(max(0.0, u - du), edgeFadeN, tubeShadeN)"};
 
             float w = max(6.0 - p.z, 0.45);
             float wNext = max(6.0 - pNext.z, 0.45);
@@ -632,15 +651,22 @@
         in float vArc;
         in float vAlpha;
         in vec3 vTint;
+        uniform float uDirectLight;
+        uniform float uDirectDim;
         out vec4 fragColor;
 
         void main() {
             float x = abs(vSide);
             float body = exp(-x * x * 2.4);
             float core = exp(-x * x * 14.0);
-            float intensity = (body * 0.42 + core * 0.92) * vAlpha;
-            vec3 col = vTint * intensity + vec3(0.96, 0.92, 0.82) * core * vAlpha * 0.34;
-            fragColor = vec4(col, 1.0);
+            float intensity = (body * 0.42 + core * 0.92) * vAlpha * uDirectDim;
+            if (uDirectLight > 0.5) {
+                vec3 ink = mix(vec3(0.84, 0.64, 0.28), vec3(0.62, 0.40, 0.11), core);
+                fragColor = vec4(ink, clamp(intensity * 0.58, 0.0, 0.72));
+            } else {
+                vec3 col = vTint * intensity + vec3(0.96, 0.92, 0.82) * core * vAlpha * uDirectDim * 0.34;
+                fragColor = vec4(col, 1.0);
+            }
         }`;
 
         // Glowing particle wall & soft bokeh discs
@@ -693,6 +719,8 @@
         in float vAlpha;
         in float vIsBokeh;
         in vec3 vColor;
+        uniform float uDirectLight;
+        uniform float uDirectDim;
         out vec4 fragColor;
 
         void main() {
@@ -702,7 +730,12 @@
             float glow = vIsBokeh > 0.5
                 ? smoothstep(1.0, 0.18, r) * 0.55
                 : exp(-r * r * 5.2) + exp(-r * r * 16.0) * 0.75;
-            fragColor = vec4(vColor * glow * vAlpha, 1.0);
+            float a = glow * vAlpha * uDirectDim;
+            if (uDirectLight > 0.5) {
+                fragColor = vec4(vec3(0.76, 0.54, 0.20), clamp(a * 0.48, 0.0, 0.65));
+            } else {
+                fragColor = vec4(vColor * a, 1.0);
+            }
         }`;
 
         // Fullscreen quad vertex shader for blur & composite
@@ -774,8 +807,8 @@
         const progComp = link(fullVS, compositeFS);
         if (!progStrand || !progParticle || !progBlur || !progComp) return null;
 
-        // Build strand ribbon strip geometry (mobile uses 28 segments for high FPS)
-        const SEGS = isMobile ? 28 : 64;
+        // Build strand ribbon strip geometry (mobile uses 20 segments for effortless 60/120fps)
+        const SEGS = isMobile ? 20 : 64;
         const quadVerts = new Float32Array((SEGS + 1) * 4);
         for (let i = 0; i <= SEGS; i += 1) {
             const u = i / SEGS;
@@ -840,13 +873,13 @@
             return { vao, count };
         }
 
-        const heroFan = makeStrandVao(isMobile ? 116 : 260);
-        const brushFan = makeStrandVao(isMobile ? 128 : 320);
-        const beamGroup = makeStrandVao(isMobile ? 96 : 216);
-        const irisGroup = makeStrandVao(isMobile ? 210 : 520);
-        const wallBeads1 = makeParticleVao(isMobile ? 90 : 240);
-        const wallBeads2 = makeParticleVao(isMobile ? 70 : 180);
-        const bokehDots = makeParticleVao(isMobile ? 14 : 28);
+        const heroFan = makeStrandVao(isMobile ? 96 : 260);
+        const brushFan = makeStrandVao(isMobile ? 104 : 320);
+        const beamGroup = makeStrandVao(isMobile ? 84 : 216);
+        const irisGroup = makeStrandVao(isMobile ? 168 : 520);
+        const wallBeads1 = makeParticleVao(isMobile ? 72 : 240);
+        const wallBeads2 = makeParticleVao(isMobile ? 56 : 180);
+        const bokehDots = makeParticleVao(isMobile ? 10 : 28);
         const emptyVao = gl.createVertexArray();
 
         // FBO helper
@@ -898,13 +931,19 @@
                     gl.deleteTexture(f.tex);
                 }
             });
-            sceneFbo = makeFbo(rw, rh);
-            if (useBloom) {
-                const bw = Math.max(2, Math.floor(rw * 0.25));
-                const bh = Math.max(2, Math.floor(rh * 0.25));
-                bloomA = makeFbo(bw, bh);
-                bloomB = makeFbo(bw, bh);
+            if (useFbo) {
+                sceneFbo = makeFbo(rw, rh);
+                if (useBloom) {
+                    const bw = Math.max(2, Math.floor(rw * 0.25));
+                    const bh = Math.max(2, Math.floor(rh * 0.25));
+                    bloomA = makeFbo(bw, bh);
+                    bloomB = makeFbo(bw, bh);
+                } else {
+                    bloomA = null;
+                    bloomB = null;
+                }
             } else {
+                sceneFbo = null;
                 bloomA = null;
                 bloomB = null;
             }
@@ -912,7 +951,7 @@
 
         resize(true);
         window.addEventListener("resize", () => resize(false), { passive: true });
-        if (!sceneFbo || (useBloom && (!bloomA || !bloomB))) return null;
+        if (useFbo && (!sceneFbo || (useBloom && (!bloomA || !bloomB)))) return null;
 
         // Cache uniform locations
         const U = {};
@@ -922,7 +961,7 @@
             "uDolly", "uYaw", "uOrigin", "uLength", "uWallX", "uWallSoft",
             "uMorphHG", "uHGRadius", "uHGTwist", "uMorphTube", "uTubeScale",
             "uTubePushZ", "uTubeTiltX", "uRoll", "uIrisIn", "uIrisOut",
-            "uIrisTilt", "uPointer", "uPortrait"
+            "uIrisTilt", "uPointer", "uPortrait", "uDirectLight", "uDirectDim"
         ].forEach((n) => { U[n] = gl.getUniformLocation(progStrand, n); });
 
         const PU = {
@@ -933,6 +972,8 @@
             uWallX: gl.getUniformLocation(progParticle, "uWallX"),
             uBokeh: gl.getUniformLocation(progParticle, "uBokeh"),
             uPortrait: gl.getUniformLocation(progParticle, "uPortrait"),
+            uDirectLight: gl.getUniformLocation(progParticle, "uDirectLight"),
+            uDirectDim: gl.getUniformLocation(progParticle, "uDirectDim"),
         };
 
         const BU = {
@@ -982,9 +1023,9 @@
             gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, (SEGS + 1) * 2, group.count);
         }
 
-        function drawParticles(group, alpha, wallX, isBokeh, portrait, time) {
+        function drawParticles(group, alpha, wallX, isBokeh, portrait, time, targetW, targetH) {
             if (alpha <= 0.002) return;
-            gl.uniform2f(PU.uRes, sceneFbo.w, sceneFbo.h);
+            gl.uniform2f(PU.uRes, targetW, targetH);
             gl.uniform1f(PU.uDpr, dpr);
             gl.uniform1f(PU.uTime, time);
             gl.uniform1f(PU.uAlpha, alpha);
@@ -1000,20 +1041,43 @@
             const introGrow = reducedMotion ? 1.0 : smoothstep(0.15, 2.0, introSec);
             const introDensity = reducedMotion ? 1.0 : lerp(0.32, 1.0, smoothstep(0.25, 1.9, introSec));
             const introBokeh = reducedMotion ? 1.0 : smoothstep(0.6, 1.8, introSec);
+            const dimFactor = lerp(1.0, 0.34, clamp(outsideRatio * 1.4, 0, 1));
+            const targetW = useFbo ? sceneFbo.w : canvas.width;
+            const targetH = useFbo ? sceneFbo.h : canvas.height;
+            const directLight = !useFbo && lightMix > 0.5 ? 1.0 : 0.0;
 
-            gl.bindFramebuffer(gl.FRAMEBUFFER, sceneFbo.fbo);
-            gl.viewport(0, 0, sceneFbo.w, sceneFbo.h);
-            gl.clearColor(0, 0, 0, 1);
-            gl.clear(gl.COLOR_BUFFER_BIT);
-            gl.enable(gl.BLEND);
-            gl.blendFunc(gl.ONE, gl.ONE);
+            if (useFbo) {
+                gl.bindFramebuffer(gl.FRAMEBUFFER, sceneFbo.fbo);
+                gl.viewport(0, 0, targetW, targetH);
+                gl.clearColor(0, 0, 0, 1);
+                gl.clear(gl.COLOR_BUFFER_BIT);
+                gl.enable(gl.BLEND);
+                gl.blendFunc(gl.ONE, gl.ONE);
+            } else {
+                // Single-pass direct-to-screen render on mobile: zero FBO switch, zero texture readback
+                gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+                gl.viewport(0, 0, targetW, targetH);
+                const bgR = lerp(0.043, 0.965, lightMix);
+                const bgG = lerp(0.031, 0.949, lightMix);
+                const bgB = lerp(0.020, 0.922, lightMix);
+                gl.clearColor(bgR, bgG, bgB, 1.0);
+                gl.clear(gl.COLOR_BUFFER_BIT);
+                gl.enable(gl.BLEND);
+                if (directLight > 0.5) {
+                    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+                } else {
+                    gl.blendFunc(gl.ONE, gl.ONE);
+                }
+            }
 
             gl.useProgram(progStrand);
-            gl.uniform2f(U.uRes, sceneFbo.w, sceneFbo.h);
+            gl.uniform2f(U.uRes, targetW, targetH);
             gl.uniform1f(U.uDpr, dpr);
             gl.uniform1f(U.uTime, time);
             gl.uniform2f(U.uPointer, ptrX, ptrY);
             gl.uniform1f(U.uPortrait, portrait);
+            gl.uniform1f(U.uDirectLight, directLight);
+            gl.uniform1f(U.uDirectDim, useFbo ? 1.0 : dimFactor);
 
             const aBoost = isMobile ? 1.42 : 1.0;
             const wBoost = isMobile ? 1.28 : 1.0;
@@ -1107,13 +1171,16 @@
 
             // Particles: Wall 1, Wall 2, Soft Bokeh
             gl.useProgram(progParticle);
-            drawParticles(wallBeads1, trHeroWallGlow(tau) * 0.62 * aBoost, trHeroWallX(tau), false, portrait, time);
-            drawParticles(wallBeads2, trWall2Glow(tau) * 0.62 * aBoost, trWall2X(tau), false, portrait, time);
-            drawParticles(bokehDots, introBokeh * trBokehScroll(tau) * 0.48, 0.5, true, portrait, time);
+            gl.uniform1f(PU.uDirectLight, directLight);
+            gl.uniform1f(PU.uDirectDim, useFbo ? 1.0 : dimFactor);
+            drawParticles(wallBeads1, trHeroWallGlow(tau) * 0.62 * aBoost, trHeroWallX(tau), false, portrait, time, targetW, targetH);
+            drawParticles(wallBeads2, trWall2Glow(tau) * 0.62 * aBoost, trWall2X(tau), false, portrait, time, targetW, targetH);
+            drawParticles(bokehDots, introBokeh * trBokehScroll(tau) * 0.48, 0.5, true, portrait, time, targetW, targetH);
 
             gl.disable(gl.BLEND);
-            gl.bindVertexArray(emptyVao);
+            if (!useFbo) return;
 
+            gl.bindVertexArray(emptyVao);
             if (useBloom && bloomA && bloomB) {
                 // Bloom horizontal pass
                 gl.useProgram(progBlur);
@@ -1144,8 +1211,6 @@
             gl.uniform1i(CU.uBloom, 1);
             gl.uniform1f(CU.uBloomWeight, useBloom ? 0.42 : 0.0);
             gl.uniform1f(CU.uLight, lightMix);
-            // Softly calm the background glow when reading the workspace articles
-            const dimFactor = lerp(1.0, 0.34, clamp(outsideRatio * 1.4, 0, 1));
             gl.uniform1f(CU.uDim, dimFactor);
             gl.uniform2f(CU.uRes, canvas.width, canvas.height);
             gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -1295,11 +1360,11 @@
         const introSec = (now - tStart) * 0.001;
         const { goal, outsideRatio } = computeScrollGoal();
 
-        if (reducedMotion) {
+        // Mobile touch scrolling already has native 60/120Hz momentum — lock 1:1 with zero lag!
+        if (reducedMotion || isMobile) {
             sSm = goal;
         } else {
-            const smoothTau = isMobile ? 45 : 135;
-            sSm += (goal - sSm) * (1 - Math.exp(-dt / smoothTau));
+            sSm += (goal - sSm) * (1 - Math.exp(-dt / 120));
         }
 
         const tau = scrollToTau(sSm);

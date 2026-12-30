@@ -1324,6 +1324,10 @@
         }
 
         let ticking = false;
+        let lastScrolled = null;
+        let lastBackTop = null;
+        const isHomeCinema = document.body.dataset.page === "home";
+
         function onScroll() {
             if (ticking) return;
             ticking = true;
@@ -1331,8 +1335,20 @@
                 ticking = false;
                 const y = window.scrollY || window.pageYOffset;
 
-                if (topbarWrap) topbarWrap.classList.toggle("is-scrolled", y > 16);
-                if (backToTop) backToTop.classList.toggle("is-visible", y > 420);
+                if (topbarWrap && !isHomeCinema) {
+                    const scrolled = y > 16;
+                    if (scrolled !== lastScrolled) {
+                        lastScrolled = scrolled;
+                        topbarWrap.classList.toggle("is-scrolled", scrolled);
+                    }
+                }
+                if (backToTop) {
+                    const showTop = y > 420;
+                    if (showTop !== lastBackTop) {
+                        lastBackTop = showTop;
+                        backToTop.classList.toggle("is-visible", showTop);
+                    }
+                }
 
                 if (articleEl && (progressBar || tocPct)) {
                     const rect = articleEl.getBoundingClientRect();

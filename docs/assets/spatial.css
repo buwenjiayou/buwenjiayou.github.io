@@ -452,7 +452,7 @@ html[data-theme="dark"] .topbar-wrap.is-scrolled .topbar {
     min-width: 0;
     padding: 4px 8px 4px 2px;
     border-radius: var(--radius-pill);
-    font-weight: 720;
+    font-weight: 700;
     letter-spacing: -0.015em;
     transition: transform 0.25s var(--ease-spring), opacity 0.2s ease;
 }
@@ -526,8 +526,9 @@ html[data-theme="dark"] .topbar-wrap.is-scrolled .topbar {
     padding: 0 13px;
     border-radius: var(--radius-pill);
     color: var(--text-secondary);
+    font-family: var(--font-sans);
     font-size: 14px;
-    font-weight: 560;
+    font-weight: 500;
     transition: color 0.22s ease, background-color 0.22s ease;
 }
 
@@ -537,7 +538,7 @@ html[data-theme="dark"] .topbar-wrap.is-scrolled .topbar {
 
 .nav a.is-active {
     color: var(--text-primary);
-    font-weight: 660;
+    font-weight: 600;
 }
 
 .nav:not(.has-glider) a.is-active {
@@ -2945,23 +2946,24 @@ html[data-theme="dark"] .prose :not(pre) > code {
     .site-shell,
     .site-shell.narrow-shell,
     .site-shell.reading-shell {
-        width: calc(100% - 22px);
+        width: calc(100% - 24px);
         padding-top: 10px;
     }
 
     .topbar-wrap {
-        top: 8px;
-        margin-bottom: 18px;
+        top: max(8px, env(safe-area-inset-top));
+        margin-bottom: 16px;
     }
 
     .topbar {
         display: grid;
         grid-template-columns: minmax(0, 1fr) auto auto;
         align-items: center;
-        gap: 8px 6px;
-        border-radius: 20px;
-        padding: 8px 10px;
+        gap: 10px 8px;
+        border-radius: 18px;
+        padding: 10px 12px;
         min-height: 0;
+        width: 100%;
     }
 
     .nav-cluster {
@@ -2971,13 +2973,25 @@ html[data-theme="dark"] .prose :not(pre) > code {
     .brand {
         grid-row: 1;
         grid-column: 1;
+        padding: 0;
+        gap: 9px;
+    }
+
+    .brand-avatar {
+        width: 28px;
+        height: 28px;
+    }
+
+    .brand-title {
+        font-size: 15px;
+        font-weight: 700;
     }
 
     .cmdk-trigger {
         grid-row: 1;
         grid-column: 2;
-        width: 32px;
-        height: 32px;
+        width: 34px;
+        height: 34px;
         padding: 0;
         justify-content: center;
     }
@@ -2992,8 +3006,8 @@ html[data-theme="dark"] .prose :not(pre) > code {
     .theme-toggle {
         grid-row: 1;
         grid-column: 3;
-        width: 32px;
-        height: 32px;
+        width: 34px;
+        height: 34px;
     }
 
     .nav {
@@ -3003,21 +3017,26 @@ html[data-theme="dark"] .prose :not(pre) > code {
         grid-template-columns: repeat(4, minmax(0, 1fr));
         gap: 4px;
         padding: 3px;
-        border-radius: 13px;
+        border-radius: 12px;
         background: var(--glass-bg-subtle);
+        width: 100%;
     }
 
     .nav a {
         justify-content: center;
-        height: 30px;
-        padding: 0 6px;
-        border-radius: 10px;
+        height: 32px;
+        padding: 0 4px;
+        border-radius: 9px;
         font-size: 13px;
+        font-weight: 500;
+        white-space: nowrap;
+        text-align: center;
     }
 
     .nav a.is-active {
-        background: var(--glass-bg);
-        box-shadow: var(--shadow-pill);
+        font-weight: 600;
+        background: var(--glass-bg-elevated);
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16), 0 0 0 1px var(--glass-border);
     }
 
     .hero-latest {
@@ -3065,11 +3084,12 @@ body[data-page="home"] {
 
 body[data-page="home"] .topbar-wrap {
     position: fixed;
-    top: 16px;
-    left: 50%;
-    transform: translateX(-50%);
-    width: min(1180px, calc(100% - 36px));
-    margin-bottom: 0;
+    top: max(14px, env(safe-area-inset-top));
+    left: 18px;
+    right: 18px;
+    width: auto;
+    max-width: 1180px;
+    margin: 0 auto;
     z-index: 70;
 }
 
@@ -3162,22 +3182,20 @@ html:not([data-theme="dark"]) .cinema-stage::before {
 .cinema-scene[data-scene="2"],
 .cinema-scene[data-scene="3"] {
     opacity: 0;
-    visibility: hidden;
     pointer-events: none;
 }
 
 .cinema-scene[data-scene="3"] {
-    justify-content: center;
+    justify-content: flex-start;
     align-items: center;
-    padding-bottom: 80px;
-    text-align: center;
+    text-align: left;
 }
 
 .cinema-scene[data-scene="3"] .cinema-scene-inner {
-    width: min(760px, 100%);
+    width: min(640px, 100%);
     display: flex;
     flex-direction: column;
-    align-items: center;
+    align-items: flex-start;
 }
 
 .scene-eyebrow {
@@ -3462,6 +3480,11 @@ html:not([data-theme="dark"]) .cinema-stage::before {
 }
 
 @media (max-width: 960px) {
+    .topbar-skip-link,
+    .cmdk-kbd {
+        display: none;
+    }
+
     .workspace-bento {
         grid-template-columns: 1fr;
     }
@@ -3560,14 +3583,16 @@ html:not([data-theme="dark"]) .cinema-stage::before {
 
     .topbar,
     body[data-page="home"] .topbar {
-        backdrop-filter: blur(8px) !important;
-        -webkit-backdrop-filter: blur(8px) !important;
-        background: rgba(18, 14, 10, 0.86) !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+        background: rgba(16, 12, 9, 0.94) !important;
+        box-shadow: 0 10px 28px -8px rgba(0, 0, 0, 0.55) !important;
     }
 
     html:not([data-theme="dark"]) .topbar,
     html:not([data-theme="dark"]) body[data-page="home"] .topbar {
-        background: rgba(255, 252, 246, 0.90) !important;
+        background: rgba(255, 252, 246, 0.95) !important;
+        box-shadow: 0 10px 28px -8px rgba(24, 20, 16, 0.12) !important;
     }
 
     /* Release excess GPU compositor layers on touch screens */
@@ -3597,12 +3622,23 @@ html:not([data-theme="dark"]) .cinema-stage::before {
 
 @media (max-width: 680px) {
     body[data-page="home"] .topbar-wrap {
-        top: 8px;
-        width: calc(100% - 20px);
+        top: max(8px, env(safe-area-inset-top));
+        left: 12px;
+        right: 12px;
+        width: auto;
     }
 
     .topbar-skip-link {
         display: none;
+    }
+
+    .cinema-scene {
+        padding: 112px 18px 40px;
+    }
+
+    .nav-ext-icon {
+        width: 10px;
+        height: 10px;
     }
 
     .cinema-hero-meta {
