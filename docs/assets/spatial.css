@@ -41,7 +41,7 @@
     --accent-border: rgba(180, 120, 36, 0.34);
     --accent-gradient: linear-gradient(135deg, #c98c2e 0%, #a56e20 52%, #7d5218 100%);
     --like-gradient: linear-gradient(135deg, #be123c 0%, #e11d48 55%, #d97706 100%);
-    --hero-title-gradient: linear-gradient(112deg, #181410 0%, #8f5c16 34%, #b47824 58%, #2a5f82 82%, #181410 100%);
+    --hero-title-gradient: linear-gradient(108deg, #6e4e24 0%, #9b743c 36%, #4c7c78 72%, #446c86 100%);
 
     --spotlight-color: rgba(196, 138, 48, 0.14);
     --glare-color: rgba(255, 250, 238, 0.56);
@@ -95,7 +95,7 @@ html[data-theme="dark"] {
     --accent-soft: rgba(231, 189, 100, 0.14);
     --accent-border: rgba(231, 189, 100, 0.36);
     --accent-gradient: linear-gradient(135deg, #f7e6c4 0%, #e7bd64 46%, #b47824 100%);
-    --hero-title-gradient: linear-gradient(112deg, #ffffff 0%, #f7e6c4 30%, #e7bd64 56%, #7dd3fc 82%, #f5f2eb 100%);
+    --hero-title-gradient: linear-gradient(108deg, #f3e5c8 0%, #dfc48e 36%, #b2d4cc 72%, #9dc4d8 100%);
 
     --spotlight-color: rgba(231, 189, 100, 0.13);
     --glare-color: rgba(247, 230, 196, 0.11);
@@ -1303,11 +1303,13 @@ html:not([data-theme="dark"]) .btn-spatial.primary {
 
 .stat-tile strong {
     display: block;
-    font-size: 21px;
-    font-weight: 780;
-    letter-spacing: -0.025em;
-    line-height: 1.2;
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", "Microsoft YaHei UI", sans-serif;
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.25;
     font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1, "ss01" 1;
     color: var(--text-primary);
     transition: color 0.22s ease;
 }
@@ -3221,19 +3223,21 @@ html:not([data-theme="dark"]) .cinema-stage::before {
 }
 
 .cinema-hero-title {
+    display: inline-block;
+    width: fit-content;
+    max-width: 100%;
     margin: 0;
     font-family: var(--font-sans);
     font-size: clamp(44px, 6.8vw, 82px);
     font-weight: 700;
-    line-height: 1.06;
+    line-height: 1.08;
     letter-spacing: -0.032em;
     color: transparent;
     background-image: var(--hero-title-gradient);
-    background-size: 220% auto;
+    background-size: 100% 100%;
     background-clip: text;
     -webkit-background-clip: text;
-    animation: liquidTitleFlow 11s ease-in-out infinite alternate;
-    padding-bottom: 0.04em;
+    padding-bottom: 0.05em;
 }
 
 .scene-display {
@@ -3421,11 +3425,20 @@ html:not([data-theme="dark"]) .cinema-stage::before {
 }
 
 .workspace-intro-title {
+    display: inline-block;
+    width: fit-content;
+    max-width: 100%;
     margin: 0;
     font-size: clamp(28px, 3.8vw, 40px);
     font-weight: 700;
     letter-spacing: -0.025em;
-    line-height: 1.15;
+    line-height: 1.18;
+    color: transparent;
+    background-image: var(--hero-title-gradient);
+    background-size: 100% 100%;
+    background-clip: text;
+    -webkit-background-clip: text;
+    padding-bottom: 0.04em;
 }
 
 .workspace-bento {
@@ -3573,11 +3586,11 @@ html:not([data-theme="dark"]) .cinema-stage::before {
         background: rgba(255, 252, 246, 0.92);
     }
 
-    html[data-theme="dark"] .filter-pill {
+    html[data-theme="dark"] .filter-pill:not(.is-active) {
         background: rgba(26, 20, 14, 0.88);
     }
 
-    html:not([data-theme="dark"]) .filter-pill {
+    html:not([data-theme="dark"]) .filter-pill:not(.is-active) {
         background: rgba(255, 252, 246, 0.90);
     }
 

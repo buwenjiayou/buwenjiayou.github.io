@@ -445,7 +445,7 @@ def render_page_document(
     <link rel="icon" href="{root_prefix}assets/avatar.jpg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap">
 {extra_head_html}    <title>{html.escape(page_title)} - {SITE_TITLE}</title>
 {THEME_INIT_SCRIPT}
     <link rel="stylesheet" href="{root_prefix}assets/spatial.css?v={hashes['css']}">

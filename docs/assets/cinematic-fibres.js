@@ -445,6 +445,7 @@
         out float vSide;
         out float vArc;
         out float vAlpha;
+        out float vSoftness;
         out vec3 vTint;
 
         const float PI = 3.14159265;
@@ -622,10 +623,15 @@
             float dLen = max(length(dir), 0.0001);
             vec2 normalPx = vec2(-dir.y, dir.x) / dLen;
 
-            float baseWidth = uWidth * uDpr * (6.0 / w) * (0.55 + 0.90 * aSeed1.y);
-            float dofBlur = abs(w - uFocus) * uDof * uDpr;
-            float finalWidth = clamp(baseWidth + dofBlur, 0.85, 22.0);
-            float dofAlpha = baseWidth / max(finalWidth, 0.85);
+            // Optical shallow depth-of-field modeling: sharp focal strands + gently defocused background/foreground strands
+            float baseWidth = uWidth * uDpr * (6.0 / w) * (0.68 + 0.72 * aSeed1.y);
+            float depthBlur = abs(w - uFocus) * uDof * uDpr;
+            // Subtle micro-bokeh layer (~38% of strands softly defocused for cinematic depth)
+            float layerBlur = smoothstep(0.58, 1.0, aSeed2.y) * 2.6 * uDpr;
+            float microSoft = 0.65 * uDpr;
+            float finalWidth = clamp(baseWidth + depthBlur + layerBlur + microSoft, 2.2 * uDpr, 24.0 * uDpr);
+            float dofAlpha = pow(baseWidth / max(finalWidth, baseWidth), 0.72);
+            float blurNorm = clamp((depthBlur + layerBlur) / max(finalWidth, 1.0), 0.0, 1.0);
 
             vec2 offsetNdc = normalPx * side * (finalWidth / uRes) * 2.0;
             gl_Position = vec4(ndc + offsetNdc, 0.0, 1.0);
@@ -633,16 +639,17 @@
             float tipFade = smoothstep(0.0, 0.04, u) * smoothstep(1.0, 0.92, u);
             vSide = side;
             vArc = u;
-            vAlpha = uAlpha * tipFade * edgeFade * tubeShade * dofAlpha * (0.48 + 0.66 * aSeed1.z);
+            vSoftness = blurNorm;
+            vAlpha = uAlpha * tipFade * edgeFade * tubeShade * dofAlpha * (0.54 + 0.62 * aSeed1.z);
 
-            // Warm gold spectrum (no muddy grey-blue shift in light theme)
-            vec3 cHot = vec3(0.96, 0.84, 0.60);
-            vec3 cGold = vec3(0.84, 0.58, 0.18);
-            vec3 cDeep = vec3(0.46, 0.22, 0.06);
-            vec3 cWarm = vec3(0.92, 0.72, 0.34);
+            // Refined warm gold spectrum with silky champagne highlights
+            vec3 cHot = vec3(0.98, 0.88, 0.68);
+            vec3 cGold = vec3(0.88, 0.64, 0.22);
+            vec3 cDeep = vec3(0.50, 0.26, 0.08);
+            vec3 cWarm = vec3(0.95, 0.78, 0.42);
             vec3 grad = mix(cHot, mix(cGold, cDeep, smoothstep(0.35, 1.0, u)), smoothstep(0.02, 0.65, u));
-            float hiPick = smoothstep(0.88, 0.98, aSeed2.z);
-            vTint = mix(grad, cWarm, hiPick * 0.45);
+            float hiPick = smoothstep(0.84, 0.98, aSeed2.z);
+            vTint = mix(grad, cWarm, hiPick * 0.48);
         }`;
 
         const strandFS = `#version 300 es
@@ -650,6 +657,7 @@
         in float vSide;
         in float vArc;
         in float vAlpha;
+        in float vSoftness;
         in vec3 vTint;
         uniform float uDirectLight;
         uniform float uDirectDim;
@@ -657,14 +665,16 @@
 
         void main() {
             float x = abs(vSide);
-            float body = exp(-x * x * 2.4);
-            float core = exp(-x * x * 14.0);
-            float intensity = (body * 0.42 + core * 0.92) * vAlpha * uDirectDim;
+            // Anti-aliased optical envelope: smooth edge rolloff eliminates sub-pixel jaggedness
+            float env = smoothstep(1.0, 0.06, x);
+            float halo = exp(-x * x * mix(3.4, 1.65, vSoftness)) * env;
+            float core = exp(-x * x * mix(9.5, 3.2, vSoftness)) * env;
+            float intensity = (halo * 0.46 + core * 0.88) * vAlpha * uDirectDim;
             if (uDirectLight > 0.5) {
                 vec3 ink = mix(vec3(0.84, 0.64, 0.28), vec3(0.62, 0.40, 0.11), core);
-                fragColor = vec4(ink, clamp(intensity * 0.58, 0.0, 0.72));
+                fragColor = vec4(ink, clamp(intensity * 0.62, 0.0, 0.76));
             } else {
-                vec3 col = vTint * intensity + vec3(0.96, 0.92, 0.82) * core * vAlpha * uDirectDim * 0.34;
+                vec3 col = vTint * intensity + vec3(0.98, 0.94, 0.84) * core * vAlpha * uDirectDim * (0.36 * (1.0 - vSoftness * 0.5));
                 fragColor = vec4(col, 1.0);
             }
         }`;
@@ -807,8 +817,8 @@
         const progComp = link(fullVS, compositeFS);
         if (!progStrand || !progParticle || !progBlur || !progComp) return null;
 
-        // Build strand ribbon strip geometry (mobile uses 20 segments for effortless 60/120fps)
-        const SEGS = isMobile ? 20 : 64;
+        // Build strand ribbon strip geometry (crisp curved arcs on both desktop & mobile)
+        const SEGS = isMobile ? 36 : 72;
         const quadVerts = new Float32Array((SEGS + 1) * 4);
         for (let i = 0; i <= SEGS; i += 1) {
             const u = i / SEGS;
@@ -917,9 +927,10 @@
             }
             cssW = nextW;
             cssH = nextH;
+            // High-clarity DPR: crisp retina fibres without pixelated aliasing
             dpr = isMobile
-                ? Math.min(window.devicePixelRatio || 1, 1.0)
-                : Math.min(window.devicePixelRatio || 1, cssW > 1600 ? 1.25 : 1.5);
+                ? Math.min(window.devicePixelRatio || 1, 1.5)
+                : Math.min(window.devicePixelRatio || 1, 2.0);
             const rw = Math.max(2, Math.floor(cssW * dpr));
             const rh = Math.max(2, Math.floor(cssH * dpr));
             canvas.width = rw;
@@ -934,8 +945,9 @@
             if (useFbo) {
                 sceneFbo = makeFbo(rw, rh);
                 if (useBloom) {
-                    const bw = Math.max(2, Math.floor(rw * 0.25));
-                    const bh = Math.max(2, Math.floor(rh * 0.25));
+                    // Half-res separable bloom for velvety micro-bokeh glow without blocky artifacts
+                    const bw = Math.max(2, Math.floor(rw * 0.5));
+                    const bh = Math.max(2, Math.floor(rh * 0.5));
                     bloomA = makeFbo(bw, bh);
                     bloomB = makeFbo(bw, bh);
                 } else {
@@ -1189,13 +1201,13 @@
                 gl.activeTexture(gl.TEXTURE0);
                 gl.bindTexture(gl.TEXTURE_2D, sceneFbo.tex);
                 gl.uniform1i(BU.uTex, 0);
-                gl.uniform2f(BU.uStep, 1.0 / bloomA.w, 0.0);
+                gl.uniform2f(BU.uStep, 1.45 / bloomA.w, 0.0);
                 gl.drawArrays(gl.TRIANGLES, 0, 3);
 
                 // Bloom vertical pass
                 gl.bindFramebuffer(gl.FRAMEBUFFER, bloomB.fbo);
                 gl.bindTexture(gl.TEXTURE_2D, bloomA.tex);
-                gl.uniform2f(BU.uStep, 0.0, 1.0 / bloomA.h);
+                gl.uniform2f(BU.uStep, 0.0, 1.45 / bloomA.h);
                 gl.drawArrays(gl.TRIANGLES, 0, 3);
             }
 
@@ -1209,7 +1221,7 @@
             gl.activeTexture(gl.TEXTURE1);
             gl.bindTexture(gl.TEXTURE_2D, (useBloom && bloomB) ? bloomB.tex : sceneFbo.tex);
             gl.uniform1i(CU.uBloom, 1);
-            gl.uniform1f(CU.uBloomWeight, useBloom ? 0.42 : 0.0);
+            gl.uniform1f(CU.uBloomWeight, useBloom ? 0.48 : 0.0);
             gl.uniform1f(CU.uLight, lightMix);
             gl.uniform1f(CU.uDim, dimFactor);
             gl.uniform2f(CU.uRes, canvas.width, canvas.height);
