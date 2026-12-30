@@ -3270,36 +3270,6 @@ html:not([data-theme="dark"]) .cinema-stage::before {
     max-width: 580px;
 }
 
-.cinema-scroll-hint {
-    position: absolute;
-    left: 50%;
-    bottom: 26px;
-    transform: translateX(-50%);
-    z-index: 4;
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    color: var(--text-tertiary);
-    font-family: var(--font-mono);
-    font-size: 11px;
-    letter-spacing: 0.2em;
-    text-transform: uppercase;
-    pointer-events: none;
-    transition: opacity 0.25s ease;
-}
-
-.scroll-hint-line {
-    width: 1px;
-    height: 26px;
-    background: linear-gradient(to bottom, var(--accent), transparent);
-    animation: scrollCuePulse 2.1s ease-in-out infinite;
-}
-
-@keyframes scrollCuePulse {
-    0%, 100% { transform: scaleY(0.55); opacity: 0.5; transform-origin: top; }
-    50% { transform: scaleY(1); opacity: 1; transform-origin: top; }
-}
-
 /* Right Chapter Rail */
 .cinema-rail {
     position: fixed;
@@ -3541,10 +3511,6 @@ html:not([data-theme="dark"]) .cinema-stage::before {
     .workspace-shell {
         width: calc(100% - 22px);
         margin-top: -36svh;
-    }
-
-    .cinema-scroll-hint {
-        bottom: 18px;
     }
 }
 

@@ -220,7 +220,6 @@
         s2: document.querySelector('[data-scene="2"]'),
         s3: document.querySelector('[data-scene="3"]'),
     };
-    const scrollHint = document.getElementById("cinemaScrollHint");
     const workspaceDeck = document.getElementById("workspaceDeck");
     const rail = document.getElementById("cinemaRail");
     const railFill = document.getElementById("cinemaRailFill");
@@ -299,13 +298,6 @@
         const s3Life = clamp((tau - 12.6) / (19.8 - 12.6), 0, 1);
         const s3Y = lerp(56, -54, s3Life);
         setSceneVisibility(scenes.s3, s3Op, s3Y, lerp(0.985, 1.0, s3In) * lerp(1.0, 0.985, s3Out));
-
-        // Scroll cue fades after initial scroll
-        if (scrollHint) {
-            const cueOp = 1 - smoothstep(0.05, 1.35, goalScroll);
-            scrollHint.style.opacity = cueOp.toFixed(3);
-            scrollHint.style.transform = `translate3d(-50%, ${((1 - cueOp) * 14).toFixed(1)}px, 0)`;
-        }
 
         // Workspace Deck 3D perspective lift rising seamlessly right behind Scene 3
         // On mobile, skip giant-layer rotateX to keep touch momentum silky smooth
