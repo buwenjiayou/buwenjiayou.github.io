@@ -27,10 +27,9 @@ THEME_INIT_SCRIPT = """    <script>
         (function () {
             try {
                 const saved = localStorage.getItem("site-theme");
-                const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
-                document.documentElement.dataset.theme = saved || (prefersDark ? "dark" : "light");
+                document.documentElement.dataset.theme = saved || "dark";
             } catch (_) {
-                document.documentElement.dataset.theme = "light";
+                document.documentElement.dataset.theme = "dark";
             }
         })();
     </script>"""
@@ -438,12 +437,15 @@ def render_page_document(
     extra_head_html: str = "",
 ) -> str:
     return f"""<!DOCTYPE html>
-<html lang="zh-CN" data-theme="light">
+<html lang="zh-CN" data-theme="dark">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="{html.escape(description)}">
     <link rel="icon" href="{root_prefix}assets/avatar.jpg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap">
 {extra_head_html}    <title>{html.escape(page_title)} - {SITE_TITLE}</title>
 {THEME_INIT_SCRIPT}
     <link rel="stylesheet" href="{root_prefix}assets/spatial.css?v={hashes['css']}">
@@ -614,27 +616,32 @@ def render_index_posts(posts: list[dict[str, object]]) -> str:
         )
 
     cards: list[str] = []
-    for post in posts[:12]:
+    for idx, post in enumerate(posts[:12], start=1):
         slug = html.escape(str(post["slug"]))
         tag_pipe = html.escape("|".join(str(t) for t in post["tags"]))
         tags_html = "".join(f'<span class="tag-pill">#{html.escape(str(tag))}</span>' for tag in post["tags"])
         description = html.escape(str(post["description"] or "点击阅读这篇文章。"))
+        featured_cls = " is-featured" if idx == 1 else ""
+        featured_badge = '                                <span class="badge-featured">最新刊发</span>\n' if idx == 1 else ""
         pdf_badge = '                                <span class="badge-pdf">附 PDF 资料</span>\n' if post.get("pdf") else ""
         words_fmt = f"{int(post['words']):,}"
         mins = int(post["reading_minutes"])
 
         cards.append(
-            f"""                    <a class="post-card spotlight-card" href="{html.escape(str(post['url']))}" data-like-card="{slug}" data-post-tags="{tag_pipe}" data-tilt data-tilt-max="2.2" data-reveal>
+            f"""                    <a class="post-card spotlight-card{featured_cls}" href="{html.escape(str(post['url']))}" data-like-card="{slug}" data-post-tags="{tag_pipe}" data-tilt data-tilt-max="2.2" data-reveal>
                         <div class="post-card-top">
-                            <div class="post-meta-row">
-                                <time datetime="{html.escape(str(post['date']))}">{html.escape(str(post["date"]))}</time>
-                                <span class="meta-sep">·</span>
-                                <span>约 {mins} 分钟阅读</span>
-                                <span class="meta-sep">·</span>
-                                <span>{words_fmt} 字</span>
+                            <div class="post-card-head-line">
+                                <span class="post-index" aria-hidden="true">{idx:02d}</span>
+                                <div class="post-meta-row">
+                                    <time datetime="{html.escape(str(post['date']))}">{html.escape(str(post["date"]))}</time>
+                                    <span class="meta-sep">·</span>
+                                    <span>约 {mins} 分钟阅读</span>
+                                    <span class="meta-sep">·</span>
+                                    <span>{words_fmt} 字</span>
+                                </div>
                             </div>
                             <div class="post-badges">
-{pdf_badge}                                <button class="card-quick-like" type="button" data-card-quick-like="{slug}" aria-pressed="false" title="点亮收藏到当前浏览器">♡ 点亮</button>
+{featured_badge}{pdf_badge}                                <button class="card-quick-like" type="button" data-card-quick-like="{slug}" aria-pressed="false" title="点亮收藏到当前浏览器">♡ 点亮</button>
                             </div>
                         </div>
                         <h3>{html.escape(str(post["title"]))}</h3>
@@ -744,6 +751,7 @@ def update_index(posts: list[dict[str, object]], hashes: dict[str, str]) -> None
 
     text = re.sub(r'assets/spatial\.css(?:\?v=[a-zA-Z0-9]+)?', f"assets/spatial.css?v={hashes['css']}", text)
     text = re.sub(r'assets/search-data\.js(?:\?v=[a-zA-Z0-9]+)?', f"assets/search-data.js?v={hashes['search']}", text)
+    text = re.sub(r'assets/cinematic-fibres\.js(?:\?v=[a-zA-Z0-9]+)?', f"assets/cinematic-fibres.js?v={hashes['fibres']}", text)
     text = re.sub(r'assets/spatial\.js(?:\?v=[a-zA-Z0-9]+)?', f"assets/spatial.js?v={hashes['js']}", text)
 
     path.write_text(text, encoding="utf-8", newline="\n")
@@ -954,6 +962,7 @@ def main() -> None:
     hashes = {
         "css": file_short_hash(ASSETS_DIR / "spatial.css"),
         "js": file_short_hash(ASSETS_DIR / "spatial.js"),
+        "fibres": file_short_hash(ASSETS_DIR / "cinematic-fibres.js"),
         "search": file_short_hash(ASSETS_DIR / "search-data.js"),
     }
 

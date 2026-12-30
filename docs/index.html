@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-theme="light">
+<html lang="zh-CN" data-theme="dark">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -11,118 +11,142 @@
     <meta property="og:image" content="https://blog.buwen.homes/assets/avatar.jpg">
     <link rel="icon" href="assets/avatar.jpg">
     <link rel="alternate" type="application/rss+xml" title="布文的博客" href="rss.xml">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap">
     <title>布文的博客</title>
     <script>
         (function () {
             try {
                 const saved = localStorage.getItem("site-theme");
-                const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
-                document.documentElement.dataset.theme = saved || (prefersDark ? "dark" : "light");
+                document.documentElement.dataset.theme = saved || "dark";
             } catch (_) {
-                document.documentElement.dataset.theme = "light";
+                document.documentElement.dataset.theme = "dark";
             }
         })();
     </script>
-    <link rel="stylesheet" href="assets/spatial.css?v=30b84ec1">
+    <link rel="stylesheet" href="assets/spatial.css?v=3af481ad">
 </head>
-<body data-root-prefix="./">
-    <div class="spatial-canvas" aria-hidden="true">
-        <div class="spatial-orb orb-1"></div>
-        <div class="spatial-orb orb-2"></div>
-        <div class="spatial-orb orb-3"></div>
-        <div class="spatial-orb orb-4"></div>
-        <div class="spatial-grid"></div>
-        <div class="spatial-grain"></div>
+<body data-root-prefix="./" data-page="home">
+    <!-- Fullscreen Fixed WebGL2 Energy Fibres Stage -->
+    <canvas id="cinemaCanvas" aria-hidden="true"></canvas>
+
+    <!-- Floating Capsule Topbar -->
+    <div class="topbar-wrap">
+        <header class="topbar">
+            <a class="brand" href="./" aria-label="返回首页">
+                <img class="brand-avatar" src="assets/avatar.jpg" alt="布文头像">
+                <span class="brand-title">布文的博客</span>
+            </a>
+            <div class="nav-cluster">
+                <nav class="nav" aria-label="站点导航">
+                    <a href="./" class="is-active">主页</a>
+                    <a href="tag.html">标签</a>
+                    <a href="rss.html">RSS</a>
+                    <a href="https://github.com/buwenjiayou" target="_blank" rel="noopener noreferrer">GitHub<svg class="nav-ext-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7"></path><path d="M7 7h10v10"></path></svg></a>
+                </nav>
+                <a class="topbar-skip-link" href="#posts" data-jump-posts>进入文库 ↓</a>
+                <span class="nav-divider" aria-hidden="true"></span>
+                <button class="cmdk-trigger" type="button" data-cmdk-open aria-label="打开站内搜索 (Ctrl+K)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
+                    <span>搜索</span>
+                    <kbd class="cmdk-kbd">⌘K</kbd>
+                </button>
+                <button class="theme-toggle" type="button" aria-label="切换明暗主题" onclick="toggleTheme(event)">
+                    <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path><path d="M2 12h2"></path><path d="M20 12h2"></path><path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path></svg>
+                    <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg>
+                </button>
+            </div>
+        </header>
     </div>
 
-    <div class="site-shell">
-        <div class="topbar-wrap">
-            <header class="topbar">
-                <a class="brand" href="./" aria-label="返回首页">
-                    <img class="brand-avatar" src="assets/avatar.jpg" alt="布文头像">
-                    <span class="brand-title">布文的博客</span>
-                </a>
-                <div class="nav-cluster">
-                    <nav class="nav" aria-label="站点导航">
-                        <a href="./" class="is-active">主页</a>
-                        <a href="tag.html">标签</a>
-                        <a href="rss.html">RSS</a>
-                        <a href="https://github.com/buwenjiayou" target="_blank" rel="noopener noreferrer">GitHub<svg class="nav-ext-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7"></path><path d="M7 7h10v10"></path></svg></a>
-                    </nav>
-                    <span class="nav-divider" aria-hidden="true"></span>
-                    <button class="cmdk-trigger" type="button" data-cmdk-open aria-label="打开站内搜索 (Ctrl+K)">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
-                        <span>搜索</span>
-                        <kbd class="cmdk-kbd">⌘K</kbd>
-                    </button>
-                    <button class="theme-toggle" type="button" aria-label="切换明暗主题" onclick="toggleTheme(event)">
-                        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path><path d="M2 12h2"></path><path d="M20 12h2"></path><path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path></svg>
-                        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg>
-                    </button>
-                </div>
-            </header>
-        </div>
+    <!-- Right-Side Minimal Chapter Navigation Rail -->
+    <aside class="cinema-rail" id="cinemaRail" aria-label="序幕章节导航">
+        <div class="rail-track" aria-hidden="true"><div class="rail-fill" id="cinemaRailFill"></div></div>
+        <button class="rail-btn is-active" type="button" data-rail-tau="3.2">
+            <span class="rail-label">01 序幕</span>
+            <span class="rail-dot" aria-hidden="true"></span>
+        </button>
+        <button class="rail-btn" type="button" data-rail-tau="10.2">
+            <span class="rail-label">02 思辨</span>
+            <span class="rail-dot" aria-hidden="true"></span>
+        </button>
+        <button class="rail-btn" type="button" data-rail-tau="16.0">
+            <span class="rail-label">03 节律</span>
+            <span class="rail-dot" aria-hidden="true"></span>
+        </button>
+        <button class="rail-btn" type="button" data-rail-tau="workspace">
+            <span class="rail-label">04 文库</span>
+            <span class="rail-dot" aria-hidden="true"></span>
+        </button>
+    </aside>
 
-        <main>
-            <section class="hero-bento" aria-label="个人空间概览">
-                <div class="hero-main glass-surface spotlight-card" data-tilt data-tilt-max="2.2" data-reveal>
-                    <div class="hero-orbital-rings" aria-hidden="true"></div>
-                    <div>
-                        <div class="hero-top-meta">
-                            <span class="status-eyebrow">
-                                <span class="status-dot" aria-hidden="true"></span>
-                                <span>学术与技术随笔</span>
-                            </span>
-                            <div class="live-telemetry-wrap" id="liveTelemetryWrap">
-                                <button class="live-telemetry-chip" id="liveTelemetryChip" type="button" aria-label="当地 IP 时间与天气，点击刷新">
-                                    <span class="telemetry-wave" aria-hidden="true"><i></i><i></i><i></i></span>
-                                    <span class="telemetry-loc" id="liveTelemetryLoc">本地</span>
-                                    <span class="telemetry-sep" aria-hidden="true">·</span>
-                                    <span class="telemetry-clock" id="liveTelemetryClock">--:--:--</span>
-                                    <span class="telemetry-weather" id="liveTelemetryWeather" hidden>
-                                        <span class="telemetry-divider" aria-hidden="true"></span>
-                                        <span class="telemetry-weather-icon" id="liveTelemetryWeatherIcon" aria-hidden="true"></span>
-                                        <span class="telemetry-weather-text" id="liveTelemetryWeatherText"></span>
-                                    </span>
-                                </button>
-                                <div class="telemetry-popover" id="liveTelemetryPopover" role="status" aria-live="polite">
-                                    <div class="telemetry-pop-row">
-                                        <span class="telemetry-pop-label">IP 属地</span>
-                                        <span class="telemetry-pop-value" id="telemetryPopPlace">正在识别当地位置…</span>
-                                    </div>
-                                    <div class="telemetry-pop-row">
-                                        <span class="telemetry-pop-label">当地日期</span>
-                                        <span class="telemetry-pop-value" id="telemetryPopDate">--</span>
-                                    </div>
-                                    <div class="telemetry-pop-row" id="telemetryPopWeatherRow" hidden>
-                                        <span class="telemetry-pop-label">实时天气</span>
-                                        <span class="telemetry-pop-value" id="telemetryPopWeather">--</span>
-                                    </div>
-                                    <div class="telemetry-pop-foot">点击胶囊刷新实时位置与天气</div>
+    <!-- ================================================================
+         ACT I · Cinematic Scroll Prologue (Scroll plays the story both ways)
+         ================================================================ -->
+    <section class="cinema-track" id="cinemaTrack" aria-label="布文的博客电影序幕">
+        <div class="cinema-stage" id="cinemaStage">
+            <!-- Scene 1: Opening Hero -->
+            <div class="cinema-scene" data-scene="1">
+                <div class="cinema-scene-inner">
+                    <div class="cinema-hero-meta">
+                        <span class="status-eyebrow">
+                            <span class="status-dot" aria-hidden="true"></span>
+                            <span>学术与技术随笔</span>
+                        </span>
+                        <div class="live-telemetry-wrap" id="liveTelemetryWrap">
+                            <button class="live-telemetry-chip" id="liveTelemetryChip" type="button" aria-label="当地 IP 时间与天气，点击刷新">
+                                <span class="telemetry-wave" aria-hidden="true"><i></i><i></i><i></i></span>
+                                <span class="telemetry-loc" id="liveTelemetryLoc">本地</span>
+                                <span class="telemetry-sep" aria-hidden="true">·</span>
+                                <span class="telemetry-clock" id="liveTelemetryClock">--:--:--</span>
+                                <span class="telemetry-weather" id="liveTelemetryWeather" hidden>
+                                    <span class="telemetry-divider" aria-hidden="true"></span>
+                                    <span class="telemetry-weather-icon" id="liveTelemetryWeatherIcon" aria-hidden="true"></span>
+                                    <span class="telemetry-weather-text" id="liveTelemetryWeatherText"></span>
+                                </span>
+                            </button>
+                            <div class="telemetry-popover" id="liveTelemetryPopover" role="status" aria-live="polite">
+                                <div class="telemetry-pop-row">
+                                    <span class="telemetry-pop-label">IP 属地</span>
+                                    <span class="telemetry-pop-value" id="telemetryPopPlace">正在识别当地位置…</span>
                                 </div>
+                                <div class="telemetry-pop-row">
+                                    <span class="telemetry-pop-label">当地日期</span>
+                                    <span class="telemetry-pop-value" id="telemetryPopDate">--</span>
+                                </div>
+                                <div class="telemetry-pop-row" id="telemetryPopWeatherRow" hidden>
+                                    <span class="telemetry-pop-label">实时天气</span>
+                                    <span class="telemetry-pop-value" id="telemetryPopWeather">--</span>
+                                </div>
+                                <div class="telemetry-pop-foot">点击胶囊刷新实时位置与天气</div>
                             </div>
                         </div>
-                        <div class="hero-copy">
-                            <h1 class="hero-title">布文的个人博客</h1>
-                            <button class="focus-rotor-bar" type="button" data-focus-rotor title="点击切换探索主题">
-                                <span class="rotor-prefix">正在探索</span>
-                                <span class="rotor-stage"><span class="rotor-text">人工智能工具链演进与生产力边界</span></span>
-                            </button>
-                            <p class="hero-lead">聚焦人工智能工具演进、科研实践、保研经验与生活系统复盘。在快速变化的技术浪潮里，持续沉淀独立思考、方法论与长期主义的成长记录。</p>
-                        </div>
-                        <div class="hero-actions">
-                            <a class="btn-spatial primary" href="#posts">
-                                <span>浏览文章</span>
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"></path><path d="m19 12-7 7-7-7"></path></svg>
-                            </a>
-                            <a class="btn-spatial" href="tag.html">专题标签</a>
-                            <a class="btn-spatial" href="https://github.com/buwenjiayou" target="_blank" rel="noopener noreferrer">
-                                <span>GitHub</span>
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7"></path><path d="M7 7h10v10"></path></svg>
-                            </a>
-                        </div>
                     </div>
-                    <!-- HERO_LATEST_START -->
+
+                    <h1 class="cinema-hero-title">布文的博客</h1>
+
+                    <button class="focus-rotor-bar" type="button" data-focus-rotor title="点击切换探索主题">
+                        <span class="rotor-prefix">正在探索</span>
+                        <span class="rotor-stage"><span class="rotor-text">人工智能工具链演进与生产力边界</span></span>
+                    </button>
+
+                    <p class="scene-lead">聚焦人工智能工具演进、科研实践、保研经验与生活系统复盘。向下滚动，穿过光束与思绪的编织，抵达完整文库。</p>
+
+                    <div class="hero-actions" style="margin-top: 24px;">
+                        <a class="btn-spatial primary" href="#workspace" data-jump-posts>
+                            <span>进入文章空间</span>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"></path><path d="m19 12-7 7-7-7"></path></svg>
+                        </a>
+                        <a class="btn-spatial" href="tag.html">专题标签</a>
+                        <a class="btn-spatial" href="https://github.com/buwenjiayou" target="_blank" rel="noopener noreferrer">
+                            <span>GitHub</span>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7"></path><path d="M7 7h10v10"></path></svg>
+                        </a>
+                    </div>
+
+                    <div class="cinema-hero-latest">
+                        <!-- HERO_LATEST_START -->
                         <div class="hero-latest">
                             <a class="latest-pill-link" href="post/autodl-ssh-proxy-antigravity.html">
                                 <span class="latest-badge">最新 · 2026-12-28</span>
@@ -132,24 +156,61 @@
                             <button class="random-post-btn" type="button" data-random-post title="随机跳转到一篇文章">✦ 随机漫步</button>
                         </div>
                         <!-- HERO_LATEST_END -->
+                    </div>
                 </div>
+            </div>
 
-                <aside class="bento-side" aria-label="个人信息与动态">
-                    <section class="profile-card glass-surface spotlight-card" data-tilt data-tilt-max="3.6" data-reveal>
-                        <div class="profile-header">
-                            <div class="avatar-ring">
-                                <img class="avatar" src="assets/avatar.jpg" alt="布文头像">
-                            </div>
-                            <div class="profile-identity">
-                                <div class="profile-name-row">
-                                    <h2>布文</h2>
-                                    <span class="profile-online-pill">持续创作</span>
-                                </div>
-                                <p class="profile-tagline">天快亮了，我的 bug 还剩最后一个</p>
-                            </div>
+            <!-- Scene 2: Research & AI Workflow -->
+            <div class="cinema-scene" data-scene="2">
+                <div class="cinema-scene-inner">
+                    <h2 class="scene-display">让工具各司其职，让每次实验都有迹可循。</h2>
+                    <p class="scene-lead">从实习中的工程协作到科研复现：Claude、Codex 与 Antigravity 协同编排，让灵感穿过粒子墙，沉淀为可验证的工作流。</p>
+                </div>
+            </div>
+
+            <!-- Scene 3: Long-Termism & Clarity -->
+            <div class="cinema-scene" data-scene="3">
+                <div class="cinema-scene-inner">
+                    <h2 class="scene-display">越过噪声的沙漏，把时间留给复利。</h2>
+                    <p class="scene-lead">保研、英语口语、睡眠节律与认知秩序——穿过编织的光管，前方是长期维护的知识空间。</p>
+                </div>
+            </div>
+
+            <div class="cinema-scroll-hint" id="cinemaScrollHint" aria-hidden="true">
+                <span class="scroll-hint-line"></span>
+                <span>SCROLL</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- ================================================================
+         ACT II · Spatial Workspace & Editorial Posts Feed
+         ================================================================ -->
+    <div class="workspace-shell" id="workspace">
+        <div class="workspace-deck" id="workspaceDeck">
+            <div class="workspace-intro">
+                <div>
+                    <h2 class="workspace-intro-title">空间阅读台</h2>
+                </div>
+                <span class="section-count">按 ⌘K / Ctrl+K 可瞬时全站检索</span>
+            </div>
+
+            <div class="workspace-bento">
+                <section class="profile-card glass-surface spotlight-card" data-tilt data-tilt-max="3.2" data-reveal>
+                    <div class="profile-header">
+                        <div class="avatar-ring">
+                            <img class="avatar" src="assets/avatar.jpg" alt="布文头像">
                         </div>
+                        <div class="profile-identity">
+                            <div class="profile-name-row">
+                                <h2>布文</h2>
+                                <span class="profile-online-pill">持续创作</span>
+                            </div>
+                            <p class="profile-tagline">天快亮了，我的 bug 还剩最后一个</p>
+                        </div>
+                    </div>
 
-                        <!-- STATS_START -->
+                    <!-- STATS_START -->
                         <div class="stats-grid" aria-label="博客统计">
                             <div class="stat-tile">
                                 <strong data-count-target="5">5</strong>
@@ -166,30 +227,30 @@
                         </div>
                         <!-- STATS_END -->
 
-                        <div class="contact-bar">
-                            <a class="contact-mail-link" href="mailto:tangpan1@mails.neu.edu.cn" aria-label="通过邮箱联系合作">
-                                <span class="contact-icon" aria-hidden="true">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"></rect><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path></svg>
-                                </span>
-                                <span class="contact-meta">
-                                    <span class="contact-label">合作与交流请联系</span>
-                                    <span class="contact-address">tangpan1@mails.neu.edu.cn</span>
-                                </span>
-                            </a>
-                            <button class="copy-mini-btn" type="button" data-copy-text="tangpan1@mails.neu.edu.cn" data-copy-toast="已复制邮箱：tangpan1@mails.neu.edu.cn" data-feedback-inline="true">复制</button>
-                        </div>
-                    </section>
+                    <div class="contact-bar">
+                        <a class="contact-mail-link" href="mailto:tangpan1@mails.neu.edu.cn" aria-label="通过邮箱联系合作">
+                            <span class="contact-icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"></rect><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path></svg>
+                            </span>
+                            <span class="contact-meta">
+                                <span class="contact-label">合作与交流请联系</span>
+                                <span class="contact-address">tangpan1@mails.neu.edu.cn</span>
+                            </span>
+                        </a>
+                        <button class="copy-mini-btn" type="button" data-copy-text="tangpan1@mails.neu.edu.cn" data-copy-toast="已复制邮箱：tangpan1@mails.neu.edu.cn" data-feedback-inline="true">复制</button>
+                    </div>
+                </section>
 
-                    <section class="info-card glass-surface spotlight-card" data-tilt data-tilt-max="3.6" data-reveal>
-                        <div class="info-card-head">
-                            <h3>站点公告</h3>
-                            <span class="info-badge">长期维护</span>
-                        </div>
-                        <ul class="info-list">
-                            <li><strong>状态：</strong>博客网站长期有效，欢迎大家交流学习与探讨合作。</li>
-                            <li><strong>计划：</strong>长期分享个人科研项目、AI 探索、学习笔记与阶段性心得体会。</li>
-                        </ul>
-                        <!-- SPECTRUM_START -->
+                <section class="info-card glass-surface spotlight-card" data-tilt data-tilt-max="3.2" data-reveal>
+                    <div class="info-card-head">
+                        <h3>站点公告</h3>
+                        <span class="info-badge">长期维护</span>
+                    </div>
+                    <ul class="info-list">
+                        <li><strong>状态：</strong>博客网站长期有效，欢迎大家交流学习与探讨合作。</li>
+                        <li><strong>计划：</strong>长期分享个人科研项目、AI 探索、学习笔记与阶段性心得体会。</li>
+                    </ul>
+                    <!-- SPECTRUM_START -->
                         <div class="spectrum-block">
                             <div class="spectrum-head">
                                 <span>创作主题光谱</span>
@@ -200,9 +261,8 @@
                             </div>
                         </div>
                         <!-- SPECTRUM_END -->
-                    </section>
-                </aside>
-            </section>
+                </section>
+            </div>
 
             <!-- POSTS_START -->
             <section class="posts-section" id="posts" aria-label="文章列表">
@@ -216,16 +276,20 @@
                     </div>
                 </div>
                 <div class="posts-grid">
-                    <a class="post-card spotlight-card" href="post/autodl-ssh-proxy-antigravity.html" data-like-card="autodl-ssh-proxy-antigravity" data-post-tags="AI|工作流|工具" data-tilt data-tilt-max="2.2" data-reveal>
+                    <a class="post-card spotlight-card is-featured" href="post/autodl-ssh-proxy-antigravity.html" data-like-card="autodl-ssh-proxy-antigravity" data-post-tags="AI|工作流|工具" data-tilt data-tilt-max="2.2" data-reveal>
                         <div class="post-card-top">
-                            <div class="post-meta-row">
-                                <time datetime="2026-12-28">2026-12-28</time>
-                                <span class="meta-sep">·</span>
-                                <span>约 2 分钟阅读</span>
-                                <span class="meta-sep">·</span>
-                                <span>636 字</span>
+                            <div class="post-card-head-line">
+                                <span class="post-index" aria-hidden="true">01</span>
+                                <div class="post-meta-row">
+                                    <time datetime="2026-12-28">2026-12-28</time>
+                                    <span class="meta-sep">·</span>
+                                    <span>约 2 分钟阅读</span>
+                                    <span class="meta-sep">·</span>
+                                    <span>636 字</span>
+                                </div>
                             </div>
                             <div class="post-badges">
+                                <span class="badge-featured">最新刊发</span>
                                 <button class="card-quick-like" type="button" data-card-quick-like="autodl-ssh-proxy-antigravity" aria-pressed="false" title="点亮收藏到当前浏览器">♡ 点亮</button>
                             </div>
                         </div>
@@ -239,12 +303,15 @@
                     </a>
                     <a class="post-card spotlight-card" href="post/claude-codex-antigravity-workflow.html" data-like-card="claude-codex-antigravity-workflow" data-post-tags="AI|科研|工作流" data-tilt data-tilt-max="2.2" data-reveal>
                         <div class="post-card-top">
-                            <div class="post-meta-row">
-                                <time datetime="2026-12-08">2026-12-08</time>
-                                <span class="meta-sep">·</span>
-                                <span>约 6 分钟阅读</span>
-                                <span class="meta-sep">·</span>
-                                <span>2,368 字</span>
+                            <div class="post-card-head-line">
+                                <span class="post-index" aria-hidden="true">02</span>
+                                <div class="post-meta-row">
+                                    <time datetime="2026-12-08">2026-12-08</time>
+                                    <span class="meta-sep">·</span>
+                                    <span>约 6 分钟阅读</span>
+                                    <span class="meta-sep">·</span>
+                                    <span>2,368 字</span>
+                                </div>
                             </div>
                             <div class="post-badges">
                                 <button class="card-quick-like" type="button" data-card-quick-like="claude-codex-antigravity-workflow" aria-pressed="false" title="点亮收藏到当前浏览器">♡ 点亮</button>
@@ -260,12 +327,15 @@
                     </a>
                     <a class="post-card spotlight-card" href="post/google-antigravity-paid-ai-era.html" data-like-card="google-antigravity-paid-ai-era" data-post-tags="AI|Google|生活复盘" data-tilt data-tilt-max="2.2" data-reveal>
                         <div class="post-card-top">
-                            <div class="post-meta-row">
-                                <time datetime="2026-10-14">2026-10-14</time>
-                                <span class="meta-sep">·</span>
-                                <span>约 7 分钟阅读</span>
-                                <span class="meta-sep">·</span>
-                                <span>2,731 字</span>
+                            <div class="post-card-head-line">
+                                <span class="post-index" aria-hidden="true">03</span>
+                                <div class="post-meta-row">
+                                    <time datetime="2026-10-14">2026-10-14</time>
+                                    <span class="meta-sep">·</span>
+                                    <span>约 7 分钟阅读</span>
+                                    <span class="meta-sep">·</span>
+                                    <span>2,731 字</span>
+                                </div>
                             </div>
                             <div class="post-badges">
                                 <button class="card-quick-like" type="button" data-card-quick-like="google-antigravity-paid-ai-era" aria-pressed="false" title="点亮收藏到当前浏览器">♡ 点亮</button>
@@ -281,12 +351,15 @@
                     </a>
                     <a class="post-card spotlight-card" href="post/sleep-early-wake-early-self-discipline.html" data-like-card="sleep-early-wake-early-self-discipline" data-post-tags="保研|生活复盘" data-tilt data-tilt-max="2.2" data-reveal>
                         <div class="post-card-top">
-                            <div class="post-meta-row">
-                                <time datetime="2026-07-04">2026-07-04</time>
-                                <span class="meta-sep">·</span>
-                                <span>约 12 分钟阅读</span>
-                                <span class="meta-sep">·</span>
-                                <span>4,382 字</span>
+                            <div class="post-card-head-line">
+                                <span class="post-index" aria-hidden="true">04</span>
+                                <div class="post-meta-row">
+                                    <time datetime="2026-07-04">2026-07-04</time>
+                                    <span class="meta-sep">·</span>
+                                    <span>约 12 分钟阅读</span>
+                                    <span class="meta-sep">·</span>
+                                    <span>4,382 字</span>
+                                </div>
                             </div>
                             <div class="post-badges">
                                 <button class="card-quick-like" type="button" data-card-quick-like="sleep-early-wake-early-self-discipline" aria-pressed="false" title="点亮收藏到当前浏览器">♡ 点亮</button>
@@ -302,12 +375,15 @@
                     </a>
                     <a class="post-card spotlight-card" href="post/baoyan-english-speaking-interview.html" data-like-card="baoyan-english-speaking-interview" data-post-tags="保研|英语口语|面试" data-tilt data-tilt-max="2.2" data-reveal>
                         <div class="post-card-top">
-                            <div class="post-meta-row">
-                                <time datetime="2026-07-03">2026-07-03</time>
-                                <span class="meta-sep">·</span>
-                                <span>约 12 分钟阅读</span>
-                                <span class="meta-sep">·</span>
-                                <span>4,611 字</span>
+                            <div class="post-card-head-line">
+                                <span class="post-index" aria-hidden="true">05</span>
+                                <div class="post-meta-row">
+                                    <time datetime="2026-07-03">2026-07-03</time>
+                                    <span class="meta-sep">·</span>
+                                    <span>约 12 分钟阅读</span>
+                                    <span class="meta-sep">·</span>
+                                    <span>4,611 字</span>
+                                </div>
                             </div>
                             <div class="post-badges">
                                 <span class="badge-pdf">附 PDF 资料</span>
@@ -325,16 +401,16 @@
                 </div>
             </section>
             <!-- POSTS_END -->
-        </main>
 
-        <footer class="site-footer">
-            <span>Copyright © <span id="copyrightYear"></span> 布文的博客 · Powered by GitHub Pages</span>
-            <div class="footer-links">
-                <a href="tag.html">标签归档</a>
-                <a href="rss.html">RSS 订阅</a>
-                <a href="https://github.com/buwenjiayou" target="_blank" rel="noopener noreferrer">GitHub</a>
-            </div>
-        </footer>
+            <footer class="site-footer">
+                <span>Copyright © <span id="copyrightYear"></span> 布文的博客 · Powered by GitHub Pages</span>
+                <div class="footer-links">
+                    <a href="tag.html">标签归档</a>
+                    <a href="rss.html">RSS 订阅</a>
+                    <a href="https://github.com/buwenjiayou" target="_blank" rel="noopener noreferrer">GitHub</a>
+                </div>
+            </footer>
+        </div>
     </div>
 
     <button class="back-to-top" id="backToTop" type="button" aria-label="返回顶部">
@@ -342,6 +418,7 @@
     </button>
 
     <script src="assets/search-data.js?v=6933ef43"></script>
-    <script src="assets/spatial.js?v=f84c321c"></script>
+    <script src="assets/cinematic-fibres.js?v=b556f4a8"></script>
+    <script src="assets/spatial.js?v=e995c721"></script>
 </body>
 </html>

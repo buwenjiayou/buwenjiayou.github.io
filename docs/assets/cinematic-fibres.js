@@ -1,0 +1,1247 @@
+/* ==========================================================================
+   Buwen's Space — Cinematic Scroll Fibres Engine (WebGL2 + 2D Fallback)
+   Inspired by Motionsites Ambrel Energy Fibres · Bidirectional Scroll Story
+   ========================================================================== */
+
+(function () {
+    "use strict";
+
+    const trackEl = document.getElementById("cinemaTrack");
+    const canvas = document.getElementById("cinemaCanvas");
+    if (!trackEl || !canvas) return;
+
+    const reducedMotion = Boolean(
+        window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    );
+
+    const clamp = (v, min, max) => (v < min ? min : v > max ? max : v);
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const smoothstep = (e0, e1, x) => {
+        const t = clamp((x - e0) / (e1 - e0 || 1e-6), 0, 1);
+        return t * t * (3 - 2 * t);
+    };
+
+    /* ----------------------------------------------------------------------
+       1. Fritsch–Carlson Monotone Cubic Keyframe Track (no overshoot)
+       ---------------------------------------------------------------------- */
+    function createTrack(pairs) {
+        const n = pairs.length;
+        const xs = pairs.map((p) => p[0]);
+        const ys = pairs.map((p) => p[1]);
+        if (n === 1) return () => ys[0];
+
+        const m = new Array(n).fill(0);
+        const dx = new Array(n - 1);
+        const dy = new Array(n - 1);
+        const s = new Array(n - 1);
+        for (let i = 0; i < n - 1; i += 1) {
+            dx[i] = xs[i + 1] - xs[i] || 1e-6;
+            dy[i] = ys[i + 1] - ys[i];
+            s[i] = dy[i] / dx[i];
+        }
+        // Flat tangents at both ends for gentle settle
+        m[0] = 0;
+        m[n - 1] = 0;
+        for (let i = 1; i < n - 1; i += 1) {
+            if (s[i - 1] * s[i] <= 0) {
+                m[i] = 0;
+            } else {
+                const w1 = 2 * dx[i] + dx[i - 1];
+                const w2 = dx[i] + 2 * dx[i - 1];
+                m[i] = (w1 + w2) / (w1 / s[i - 1] + w2 / s[i]);
+            }
+        }
+        for (let i = 0; i < n - 1; i += 1) {
+            if (Math.abs(s[i]) < 1e-8) {
+                m[i] = 0;
+                m[i + 1] = 0;
+            } else {
+                const a = m[i] / s[i];
+                const b = m[i + 1] / s[i];
+                const h = a * a + b * b;
+                if (h > 9) {
+                    const t = 3 / Math.sqrt(h);
+                    m[i] = t * a * s[i];
+                    m[i + 1] = t * b * s[i];
+                }
+            }
+        }
+        return function evalTrack(x) {
+            if (x <= xs[0]) return ys[0];
+            if (x >= xs[n - 1]) return ys[n - 1];
+            let lo = 0;
+            let hi = n - 1;
+            while (hi - lo > 1) {
+                const mid = (lo + hi) >> 1;
+                if (xs[mid] <= x) lo = mid;
+                else hi = mid;
+            }
+            const h = xs[hi] - xs[lo] || 1e-6;
+            const t = (x - xs[lo]) / h;
+            const t2 = t * t;
+            const t3 = t2 * t;
+            return (
+                (2 * t3 - 3 * t2 + 1) * ys[lo] +
+                (t3 - 2 * t2 + t) * h * m[lo] +
+                (-2 * t3 + 3 * t2) * ys[hi] +
+                (t3 - t2) * h * m[hi]
+            );
+        };
+    }
+
+    // Piecewise-linear mapping: scroll units s (0..18) -> story time tau (3.2..22.6)
+    // Balanced pacing across 250vh track so scenes cross-fade with zero empty gaps
+    const S_MAP = [0, 4.5, 9.0, 13.5, 18.0];
+    const T_MAP = [3.2, 8.0, 13.0, 18.0, 22.6];
+    function scrollToTau(s) {
+        if (s <= S_MAP[0]) return T_MAP[0];
+        if (s >= S_MAP[S_MAP.length - 1]) return T_MAP[T_MAP.length - 1];
+        for (let i = 0; i < S_MAP.length - 1; i += 1) {
+            if (s <= S_MAP[i + 1]) {
+                const u = (s - S_MAP[i]) / (S_MAP[i + 1] - S_MAP[i]);
+                return lerp(T_MAP[i], T_MAP[i + 1], u);
+            }
+        }
+        return T_MAP[T_MAP.length - 1];
+    }
+
+    function tauToScroll(tau) {
+        if (tau <= T_MAP[0]) return S_MAP[0];
+        if (tau >= T_MAP[T_MAP.length - 1]) return S_MAP[S_MAP.length - 1];
+        for (let i = 0; i < T_MAP.length - 1; i += 1) {
+            if (tau <= T_MAP[i + 1]) {
+                const u = (tau - T_MAP[i]) / (T_MAP[i + 1] - T_MAP[i]);
+                return lerp(S_MAP[i], S_MAP[i + 1], u);
+            }
+        }
+        return S_MAP[S_MAP.length - 1];
+    }
+
+    // Choreography tracks
+    const trHeroDolly = createTrack([[3.2, 0.0], [3.8, 0.55], [4.5, 1.9], [5.4, 2.55], [7.0, 2.85], [10.0, 1.8], [12.0, 0.0]]);
+    const trHeroYaw = createTrack([[3.2, 0.0], [4.6, 0.16], [7.0, 0.12], [11.5, 0.0]]);
+    const trHeroDrop = createTrack([[3.2, 0.0], [4.6, 0.22], [7.2, 0.16], [11.0, 0.0]]);
+    const trHeroWave = createTrack([[3.2, 0.03], [4.0, 0.14], [5.2, 0.22], [7.2, 0.12], [10.0, 0.06]]);
+    const trHeroWallX = createTrack([[3.2, 0.49], [3.8, 0.51], [4.8, 0.55], [7.2, 0.58], [11.0, 0.92]]);
+    const trHeroAlpha = createTrack([[3.2, 1.0], [6.8, 0.95], [8.6, 0.48], [10.8, 0.0]]);
+    const trHeroShiftX = createTrack([[3.2, 0.0], [8.8, 0.0], [11.2, 0.42]]);
+    const trHeroWallGlow = createTrack([[3.2, 0.35], [3.6, 1.0], [6.8, 0.95], [8.2, 0.0]]);
+    const trBokehScroll = createTrack([[3.2, 1.0], [4.8, 0.0]]);
+
+    const trBrushReveal = createTrack([[4.2, 0.0], [4.65, 0.16], [5.0, 0.42], [5.4, 0.72], [5.95, 1.0]]);
+    const trBrushDroop = createTrack([[4.6, 2.05], [7.0, 1.9], [7.7, 0.85], [8.3, 0.22], [9.4, 0.08]]);
+    const trBrushSpread = createTrack([[4.6, 0.96], [6.8, 1.05], [8.0, 1.65], [9.4, 2.08]]);
+    const trBrushNodeX = createTrack([[4.2, 0.59], [7.0, 0.60], [8.4, 0.86], [9.8, 1.06]]);
+    const trBrushNodeY = createTrack([[4.2, 0.50], [7.0, 0.50], [8.4, 0.34], [9.8, 0.20]]);
+    const trBrushAlpha = createTrack([[4.1, 0.0], [4.45, 0.95], [9.4, 0.95], [10.9, 0.35], [12.1, 0.0]]);
+    const trWall2X = createTrack([[8.4, 0.38], [9.1, 0.49], [9.8, 0.57], [10.7, 0.63], [11.6, 0.70]]);
+    const trWall2Glow = createTrack([[8.4, 0.0], [9.0, 1.0], [10.3, 0.85], [11.3, 0.0]]);
+
+    const trBeamReveal = createTrack([[9.0, 0.0], [9.45, 0.35], [10.0, 0.78], [10.5, 1.0]]);
+    const trBeamAnchorX = createTrack([[9.0, 0.52], [9.8, 0.59], [10.5, 0.63], [12.0, 0.50]]);
+    const trBeamRoll = createTrack([[9.0, 0.0], [12.0, -0.35], [12.6, -0.62], [13.2, -1.35], [13.7, -2.55], [14.5, -Math.PI]]);
+    const trMorphHourglass = createTrack([[12.2, 0.0], [13.1, 0.32], [13.8, 0.88], [14.2, 1.0]]);
+    const trHourglassRadius = createTrack([[12.2, 0.42], [13.3, 0.68], [14.1, 1.12], [15.4, 1.18], [16.3, 0.04]]);
+    const trHourglassTwist = createTrack([[12.8, 0.55], [14.0, 2.25], [15.4, 2.75], [16.3, 0.3]]);
+    const trMorphTube = createTrack([[15.75, 0.0], [16.45, 1.0]]);
+    const trTubeScale = createTrack([[15.8, 0.72], [16.6, 0.92], [17.4, 1.16], [18.1, 1.56], [18.6, 1.92]]);
+    const trTubePushZ = createTrack([[15.8, 0.0], [16.7, 0.7], [17.5, 1.65], [18.2, 3.2], [18.6, 4.35]]);
+    const trTubeTiltX = createTrack([[15.8, 0.0], [17.2, 0.38], [18.5, 0.85]]);
+    const trBeamAlpha = createTrack([[8.95, 0.0], [9.25, 1.0], [18.1, 1.0], [18.7, 0.0]]);
+
+    const trIrisAlpha = createTrack([[18.45, 0.0], [18.95, 1.0], [21.5, 0.95], [22.6, 0.76]]);
+    const trIrisInner = createTrack([[18.5, 0.02], [19.0, 0.08], [19.6, 0.16], [20.5, 0.32], [22.6, 0.36]]);
+    const trIrisOuter = createTrack([[18.5, 0.05], [19.0, 0.18], [19.6, 0.44], [20.5, 0.92], [22.6, 1.04]]);
+    const trIrisTilt = createTrack([[18.5, 0.82], [20.6, 0.48], [22.6, 0.42]]);
+    const trIrisY = createTrack([[18.5, 0.50], [20.8, 0.34], [22.6, 0.28]]);
+
+    /* ----------------------------------------------------------------------
+       2. Text Scramble Decoder (Safe for CJK + Latin)
+       ---------------------------------------------------------------------- */
+    const SCRAMBLE_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/·+*—";
+    const scrambleItems = Array.from(document.querySelectorAll("[data-scramble]")).map((el) => {
+        const original = el.dataset.scrambleText || el.textContent || "";
+        el.dataset.scrambleText = original;
+        return { el, original, lastProgress: -1 };
+    });
+
+    function applyScramble(item, progress) {
+        if (reducedMotion) {
+            if (item.lastProgress !== 1) {
+                item.el.textContent = item.original;
+                item.lastProgress = 1;
+            }
+            return;
+        }
+        const p = clamp(progress, 0, 1);
+        if (Math.abs(p - item.lastProgress) < 0.015 && p > 0 && p < 1) return;
+        if (p === item.lastProgress) return;
+        item.lastProgress = p;
+
+        if (p >= 0.995) {
+            item.el.textContent = item.original;
+            return;
+        }
+        if (p <= 0.005) {
+            item.el.textContent = item.original;
+            return;
+        }
+
+        const chars = Array.from(item.original);
+        const len = chars.length;
+        const resolvedCount = Math.floor(p * len);
+        let out = "";
+        for (let i = 0; i < len; i += 1) {
+            const ch = chars[i];
+            if (ch === " " || ch === "\n" || ch === "。" || ch === "，") {
+                out += ch;
+            } else if (i < resolvedCount) {
+                out += ch;
+            } else if (i < resolvedCount + 4) {
+                const idx = Math.floor((Math.sin(i * 19.3 + p * 83.7) * 0.5 + 0.5) * SCRAMBLE_CHARS.length);
+                out += SCRAMBLE_CHARS[idx % SCRAMBLE_CHARS.length];
+            } else {
+                out += ch;
+            }
+        }
+        item.el.textContent = out;
+    }
+
+    /* ----------------------------------------------------------------------
+       3. Scene DOM Elements & Chapter Rail Navigation
+       ---------------------------------------------------------------------- */
+    const scenes = {
+        s1: document.querySelector('[data-scene="1"]'),
+        s2: document.querySelector('[data-scene="2"]'),
+        s3: document.querySelector('[data-scene="3"]'),
+    };
+    const scrollHint = document.getElementById("cinemaScrollHint");
+    const workspaceDeck = document.getElementById("workspaceDeck");
+    const rail = document.getElementById("cinemaRail");
+    const railFill = document.getElementById("cinemaRailFill");
+    const railButtons = Array.from(document.querySelectorAll("[data-rail-tau]"));
+    const headerWrap = document.querySelector(".topbar-wrap");
+
+    function setSceneVisibility(el, opacity, offsetY, scale = 1) {
+        if (!el) return;
+        const o = clamp(opacity, 0, 1);
+        el.style.opacity = o.toFixed(3);
+        el.style.transform = `translate3d(0, ${offsetY.toFixed(1)}px, 0) scale(${scale.toFixed(3)})`;
+        el.style.pointerEvents = o > 0.12 ? "auto" : "none";
+        el.style.visibility = o > 0.01 ? "visible" : "hidden";
+    }
+
+    function scrollToTauSmooth(targetTau) {
+        const s = tauToScroll(targetTau);
+        const scrollable = Math.max(1, trackEl.offsetHeight - window.innerHeight);
+        const trackTop = trackEl.getBoundingClientRect().top + window.scrollY;
+        const targetY = trackTop + (s / 18) * scrollable;
+        window.scrollTo({ top: Math.max(0, targetY), behavior: reducedMotion ? "auto" : "smooth" });
+    }
+
+    railButtons.forEach((btn) => {
+        btn.addEventListener("click", () => {
+            const target = btn.dataset.railTau;
+            if (target === "workspace") {
+                const ws = document.getElementById("workspace");
+                if (ws) ws.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth" });
+                return;
+            }
+            const t = Number(target);
+            if (Number.isFinite(t)) scrollToTauSmooth(t);
+        });
+    });
+
+    document.querySelectorAll("[data-jump-posts]").forEach((el) => {
+        el.addEventListener("click", (e) => {
+            e.preventDefault();
+            const target = document.getElementById("workspace") || document.getElementById("posts");
+            if (target) target.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth" });
+        });
+    });
+
+    function sceneScrambleFactor(el, tau, startTau, endTau) {
+        if (!el) return;
+        const p = clamp((tau - startTau) / (endTau - startTau || 1e-6), 0, 1);
+        scrambleItems.forEach((item) => {
+            if (el.contains(item.el)) applyScramble(item, p);
+        });
+    }
+
+    function updateDom(tau, introSec, outsideRatio, goalScroll) {
+        const vh = Math.max(600, window.innerHeight);
+
+        // Scene 1: Hero (holds cleanly through τ 6.6, cross-fades out τ 6.6..8.0)
+        const s1Exit = smoothstep(6.6, 8.0, tau);
+        setSceneVisibility(scenes.s1, 1 - s1Exit, -s1Exit * Math.min(vh * 0.22, 180), 1 - s1Exit * 0.025);
+
+        // Scene 2: Research & AI Workflow (cross-fades in τ 7.4..8.5, holds to 12.6, exits τ 12.6..14.0)
+        const s2In = smoothstep(7.4, 8.5, tau);
+        const s2Out = smoothstep(12.6, 14.0, tau);
+        const s2Op = s2In * (1 - s2Out);
+        setSceneVisibility(scenes.s2, s2Op, (1 - s2In) * 32 - s2Out * 44);
+
+        // Scene 3: Long-Termism & Clarity (cross-fades in τ 13.4..14.5, holds to 18.2, hands off to workspace τ 18.2..19.6)
+        const s3In = smoothstep(13.4, 14.5, tau);
+        const s3Out = smoothstep(18.2, 19.6, tau);
+        const s3Op = s3In * (1 - s3Out);
+        setSceneVisibility(scenes.s3, s3Op, (1 - s3In) * 32 - s3Out * 46);
+
+        // Scroll cue fades after initial scroll
+        if (scrollHint) {
+            const cueOp = 1 - smoothstep(0.05, 1.35, goalScroll);
+            scrollHint.style.opacity = cueOp.toFixed(3);
+            scrollHint.style.transform = `translate3d(-50%, ${(1 - cueOp) * 14}px, 0)`;
+        }
+
+        // Workspace Deck 3D perspective lift rising seamlessly right behind Scene 3
+        if (workspaceDeck) {
+            if (reducedMotion || tau >= 21.8 || outsideRatio > 0.02) {
+                if (workspaceDeck.style.transform !== "") {
+                    workspaceDeck.style.transform = "";
+                    workspaceDeck.style.opacity = "1";
+                }
+            } else {
+                const lift = smoothstep(18.2, 21.8, tau);
+                const rotX = lerp(10, 0, lift);
+                const transY = lerp(36, 0, lift);
+                workspaceDeck.style.opacity = lerp(0.78, 1, lift).toFixed(3);
+                workspaceDeck.style.transform = `perspective(1400px) rotateX(${rotX.toFixed(2)}deg) translate3d(0, ${transY.toFixed(1)}px, 0)`;
+            }
+        }
+
+        // Chapter rail progress + active state
+        if (rail) {
+            const pct = clamp(goalScroll / 18, 0, 1);
+            if (railFill) railFill.style.transform = `scaleY(${pct.toFixed(4)})`;
+            const activeKey =
+                outsideRatio > 0.02 || tau >= 19.0 ? "workspace" :
+                tau >= 13.0 ? "16.0" :
+                tau >= 7.2 ? "10.2" : "3.2";
+            railButtons.forEach((btn) => {
+                btn.classList.toggle("is-active", btn.dataset.railTau === activeKey);
+            });
+            // Hide rail completely once scrolled into the workspace so it never overlaps cards
+            const hideRail = outsideRatio > 0.02 || tau >= 19.8;
+            rail.classList.toggle("is-hidden", hideRail);
+            rail.classList.remove("is-dimmed");
+        }
+
+        // Topbar adapts once past the hero cinema stage
+        if (headerWrap) {
+            headerWrap.classList.toggle("is-scrolled", window.scrollY > 40);
+            headerWrap.classList.toggle("in-workspace", outsideRatio > 0.04 || tau > 19.6);
+        }
+    }
+
+    /* ----------------------------------------------------------------------
+       4. WebGL2 Energy Fibres Renderer + Separable 9-Tap Bloom
+       ---------------------------------------------------------------------- */
+    function initWebGL2() {
+        const gl = canvas.getContext("webgl2", {
+            alpha: false,
+            antialias: false,
+            depth: false,
+            stencil: false,
+            powerPreference: "high-performance",
+        });
+        if (!gl) return null;
+
+        const hasFloat = Boolean(gl.getExtension("EXT_color_buffer_float"));
+        gl.getExtension("OES_texture_float_linear");
+
+        function compile(type, src) {
+            const sh = gl.createShader(type);
+            gl.shaderSource(sh, src);
+            gl.compileShader(sh);
+            if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+                console.warn("[cinematic-fibres] shader error:", gl.getShaderInfoLog(sh));
+                gl.deleteShader(sh);
+                return null;
+            }
+            return sh;
+        }
+
+        function link(vsSrc, fsSrc) {
+            const vs = compile(gl.VERTEX_SHADER, vsSrc);
+            const fs = compile(gl.FRAGMENT_SHADER, fsSrc);
+            if (!vs || !fs) return null;
+            const p = gl.createProgram();
+            gl.attachShader(p, vs);
+            gl.attachShader(p, fs);
+            gl.linkProgram(p);
+            if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+                console.warn("[cinematic-fibres] link error:", gl.getProgramInfoLog(p));
+                gl.deleteProgram(p);
+                return null;
+            }
+            return p;
+        }
+
+        // Shared strand vertex + fragment shader (mode 0 = Hero/Brush Fan, mode 1 = Beam->Hourglass->Tube, mode 2 = Iris)
+        const strandVS = `#version 300 es
+        precision highp float;
+
+        layout(location = 0) in vec2 aQuad;     // x: arc 0..1, y: side -1..1
+        layout(location = 1) in vec4 aSeed1;
+        layout(location = 2) in vec4 aSeed2;
+
+        uniform vec2 uRes;
+        uniform float uDpr;
+        uniform float uTime;
+        uniform float uMode;
+        uniform float uReveal;
+        uniform float uDensity;
+        uniform float uSpread;
+        uniform float uDroop;
+        uniform float uWaveAmp;
+        uniform float uAlpha;
+        uniform float uWidth;
+        uniform float uFocus;
+        uniform float uDof;
+        uniform float uDolly;
+        uniform float uYaw;
+        uniform vec2 uOrigin;       // screen coords 0..1
+        uniform float uLength;
+        uniform float uWallX;
+        uniform float uWallSoft;
+        uniform float uMorphHG;
+        uniform float uHGRadius;
+        uniform float uHGTwist;
+        uniform float uMorphTube;
+        uniform float uTubeScale;
+        uniform float uTubePushZ;
+        uniform float uTubeTiltX;
+        uniform float uRoll;
+        uniform float uIrisIn;
+        uniform float uIrisOut;
+        uniform float uIrisTilt;
+        uniform vec2 uPointer;      // normalized -1..1
+        uniform float uPortrait;
+
+        out float vSide;
+        out float vArc;
+        out float vAlpha;
+        out vec3 vTint;
+
+        const float PI = 3.14159265;
+        const float FOV = 0.52359877; // 30 deg
+
+        vec3 evalCatmullRom(float t) {
+            // Looping glossy ribbon path sweeping across the frame
+            float u = t * 2.0 - 1.0;
+            float x = u * 2.35 + sin(t * PI * 2.0 + 0.5) * 0.42;
+            float y = sin(t * PI * 2.0 - 0.65) * 0.72 + cos(t * PI * 3.0) * 0.16;
+            float z = cos(t * PI * 2.0) * 0.55 - 0.35 + u * 0.45;
+            return vec3(x, y, z);
+        }
+
+        vec3 rotateY(vec3 p, float a) {
+            float c = cos(a); float s = sin(a);
+            return vec3(c * p.x + s * p.z, p.y, -s * p.x + c * p.z);
+        }
+        vec3 rotateX(vec3 p, float a) {
+            float c = cos(a); float s = sin(a);
+            return vec3(p.x, c * p.y - s * p.z, s * p.y + c * p.z);
+        }
+        vec3 rotateZ(vec3 p, float a) {
+            float c = cos(a); float s = sin(a);
+            return vec3(c * p.x - s * p.y, s * p.x + c * p.y, p.z);
+        }
+
+        vec3 evalPoint(float u, out float edgeFade, out float tubeShade) {
+            float aspect = uRes.x / max(uRes.y, 1.0);
+            float HH = 6.0 * tan(FOV * 0.5);
+            float HW = HH * aspect;
+            edgeFade = 1.0;
+            tubeShade = 1.0;
+
+            if (uMode < 0.5) {
+                // Mode 0: Hero Fan / Node Brush integrating heading along arc
+                float ox = (uOrigin.x - 0.5) * 2.0 * HW;
+                float oy = (0.5 - uOrigin.y) * 2.0 * HH;
+                float sLen = uLength * HW * (0.86 + 0.28 * aSeed2.x) * (uPortrait > 0.5 ? 1.38 : 1.0);
+
+                // Angle distribution slightly denser near outer bands
+                float rawAng = aSeed1.x * 2.0 - 1.0;
+                float curvedAng = sign(rawAng) * pow(abs(rawAng), 0.82);
+                // Soft layer snapping for sculptural silk ribbons
+                float snapped = floor((curvedAng * 0.5 + 0.5) * 7.0 + 0.5) / 7.0 * 2.0 - 1.0;
+                float theta0 = mix(curvedAng, snapped, 0.52) * uSpread * (uPortrait > 0.5 ? 0.72 : 1.0);
+
+                float curl = (aSeed1.w - 0.5) * 0.35;
+                float freq = 1.6 + aSeed2.y * 2.0;
+                float phase = aSeed2.w * 6.28318;
+                float speed = 0.65 + aSeed2.z * 0.8;
+
+                float arc = u * clamp(uReveal, 0.0, 1.0);
+                float ds = (arc * sLen) / 16.0;
+                float x = 0.0;
+                float y = 0.0;
+                float z = 0.0;
+                float az = (aSeed1.z - 0.5) * 1.15;
+
+                for (int i = 0; i < 16; i++) {
+                    float f = (float(i) + 0.5) / 16.0;
+                    float sd = f * arc;
+                    float bend = mix(1.0 - exp(-sd * 4.2), 1.0 - exp(-sd * sd * 7.5), aSeed1.y);
+                    float waveFade = smoothstep(0.0, 0.34, sd);
+                    float wave = sin(sd * freq * 3.1 + phase - uTime * speed * 1.35) * uWaveAmp * waveFade;
+                    float ptrInfluence = uPointer.y * 0.10 * waveFade;
+                    float heading = theta0 * bend + curl * sd * sd - uDroop * sd * sd * 0.55 + wave + ptrInfluence;
+                    heading = max(heading, -1.60);
+                    x -= cos(heading) * ds;
+                    y += sin(heading) * ds;
+                    z += sin(az) * ds * 0.34 * bend;
+                }
+
+                vec3 p = vec3(ox + x, oy + y, z);
+                p = rotateY(p - vec3(ox, oy, 0.0), uYaw) + vec3(ox, oy, 0.0);
+                p.z += uDolly;
+
+                // Soft ragged wall dimming left of wallX
+                float screenX = p.x / (2.0 * max(HW * (6.0 - p.z) / 6.0, 0.1)) + 0.5;
+                float ragged = uWallX + (aSeed1.w - 0.5) * 0.042;
+                float behindWall = smoothstep(ragged + uWallSoft, ragged - uWallSoft, screenX);
+                edgeFade = mix(1.0, 0.24, behindWall);
+                return p;
+            }
+
+            if (uMode < 1.5) {
+                // Mode 1: Beam -> Ruled Hourglass -> Catmull-Rom Satin Tube
+                float idx72 = floor(aSeed1.x * 72.0) / 72.0;
+                float ang = mix(aSeed1.x, idx72, smoothstep(0.15, 0.85, uMorphHG)) * 6.283185;
+                float ph = ang;
+
+                // Beam / Horn
+                float bx = (u - 0.5) * 2.0 * HW * (uPortrait > 0.5 ? 0.92 : 1.02) * clamp(uReveal, 0.0, 1.0);
+                float hornR = mix(0.05, 0.42, pow(abs(u - 0.5) * 2.0, 1.5)) * (0.75 + 0.5 * aSeed1.z);
+                vec3 pBeam = vec3(
+                    bx + (uOrigin.x - 0.5) * HW * 0.55,
+                    sin(ang) * hornR + sin(u * 4.2 + uTime * 1.1 + aSeed2.w * 6.28) * 0.04,
+                    cos(ang) * hornR
+                );
+                pBeam = rotateZ(pBeam, uRoll);
+
+                // Ruled Hourglass: straight lines connecting two twisted rings
+                float rHG = uHGRadius * (0.94 + 0.12 * aSeed1.y) * (uPortrait > 0.5 ? 0.62 : 0.86);
+                vec3 aRing = vec3(cos(ang) * rHG, -1.08 * (uPortrait > 0.5 ? 0.68 : 0.92), sin(ang) * rHG);
+                vec3 bRing = vec3(cos(ang + uHGTwist) * rHG, 1.08 * (uPortrait > 0.5 ? 0.68 : 0.92), sin(ang + uHGTwist) * rHG);
+                vec3 pHG = mix(aRing, bRing, u);
+                pHG = rotateX(pHG, 0.22);
+                pHG = rotateZ(pHG, uRoll * 0.15 + 0.08 * sin(uTime * 0.55));
+
+                vec3 p = mix(pBeam, pHG, uMorphHG);
+
+                // Catmull-Rom Satin Tube flying past the lens
+                vec3 center = evalCatmullRom(u);
+                vec3 tang = normalize(evalCatmullRom(min(1.0, u + 0.015)) - evalCatmullRom(max(0.0, u - 0.015)));
+                vec3 up = vec3(0.0, 1.0, 0.0);
+                vec3 right = normalize(cross(up, tang));
+                vec3 orthoUp = normalize(cross(tang, right));
+                float tubeR = 0.068 * (0.85 + 0.35 * aSeed2.x);
+                vec3 pTube = center + (right * cos(ph) + orthoUp * sin(ph)) * tubeR;
+                pTube = rotateX(pTube * uTubeScale, uTubeTiltX);
+                pTube.z += uTubePushZ;
+
+                p = mix(p, pTube, uMorphTube);
+                float rim = pow(abs(cos(ph)), 2.0);
+                tubeShade = mix(1.0, mix(0.14, 1.55, rim), uMorphTube);
+                return p;
+            }
+
+            // Mode 2: Radial Iris fibres opening behind Workspace
+            float ang = aSeed1.x * 6.283185 + sin(uTime * 0.32 + aSeed2.w * 6.28) * 0.04;
+            float lenScale = (0.86 + 0.24 * aSeed1.y) * (uPortrait > 0.5 ? 0.66 : 1.0);
+            float r0 = uIrisIn * lenScale;
+            float r1 = uIrisOut * lenScale;
+            float r = mix(r0, r1, u);
+            vec3 p = vec3(cos(ang) * r * 1.15, sin(ang) * r * 0.92, -r * 0.32);
+            p = rotateX(p, uIrisTilt);
+            p.x += (uOrigin.x - 0.5) * 2.0 * HW;
+            p.y += (0.5 - uOrigin.y) * 2.0 * HH;
+            tubeShade = mix(1.22, 0.68, u);
+            return p;
+        }
+
+        void main() {
+            // Density mask so intro fills strands smoothly from 30% -> 100%
+            if (aSeed2.w > uDensity) {
+                gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+                vAlpha = 0.0;
+                return;
+            }
+
+            float u = aQuad.x;
+            float side = aQuad.y;
+            float edgeFade = 1.0;
+            float tubeShade = 1.0;
+            float edgeFadeN = 1.0;
+            float tubeShadeN = 1.0;
+
+            vec3 p = evalPoint(u, edgeFade, tubeShade);
+            float du = 0.014;
+            vec3 pNext = evalPoint(min(1.0, u + du), edgeFadeN, tubeShadeN);
+            vec3 pPrev = evalPoint(max(0.0, u - du), edgeFadeN, tubeShadeN);
+
+            float w = max(6.0 - p.z, 0.45);
+            float wNext = max(6.0 - pNext.z, 0.45);
+            float wPrev = max(6.0 - pPrev.z, 0.45);
+
+            float tanHalf = tan(FOV * 0.5);
+            float aspect = uRes.x / max(uRes.y, 1.0);
+
+            vec2 ndc = vec2(p.x / (w * tanHalf * aspect), p.y / (w * tanHalf));
+            vec2 ndcNext = vec2(pNext.x / (wNext * tanHalf * aspect), pNext.y / (wNext * tanHalf));
+            vec2 ndcPrev = vec2(pPrev.x / (wPrev * tanHalf * aspect), pPrev.y / (wPrev * tanHalf));
+
+            vec2 dir = (ndcNext - ndcPrev) * uRes;
+            float dLen = max(length(dir), 0.0001);
+            vec2 normalPx = vec2(-dir.y, dir.x) / dLen;
+
+            float baseWidth = uWidth * uDpr * (6.0 / w) * (0.55 + 0.90 * aSeed1.y);
+            float dofBlur = abs(w - uFocus) * uDof * uDpr;
+            float finalWidth = clamp(baseWidth + dofBlur, 0.85, 22.0);
+            float dofAlpha = baseWidth / max(finalWidth, 0.85);
+
+            vec2 offsetNdc = normalPx * side * (finalWidth / uRes) * 2.0;
+            gl_Position = vec4(ndc + offsetNdc, 0.0, 1.0);
+
+            float tipFade = smoothstep(0.0, 0.04, u) * smoothstep(1.0, 0.92, u);
+            vSide = side;
+            vArc = u;
+            vAlpha = uAlpha * tipFade * edgeFade * tubeShade * dofAlpha * (0.48 + 0.66 * aSeed1.z);
+
+            // Warm gold spectrum (no muddy grey-blue shift in light theme)
+            vec3 cHot = vec3(0.96, 0.84, 0.60);
+            vec3 cGold = vec3(0.84, 0.58, 0.18);
+            vec3 cDeep = vec3(0.46, 0.22, 0.06);
+            vec3 cWarm = vec3(0.92, 0.72, 0.34);
+            vec3 grad = mix(cHot, mix(cGold, cDeep, smoothstep(0.35, 1.0, u)), smoothstep(0.02, 0.65, u));
+            float hiPick = smoothstep(0.88, 0.98, aSeed2.z);
+            vTint = mix(grad, cWarm, hiPick * 0.45);
+        }`;
+
+        const strandFS = `#version 300 es
+        precision highp float;
+        in float vSide;
+        in float vArc;
+        in float vAlpha;
+        in vec3 vTint;
+        out vec4 fragColor;
+
+        void main() {
+            float x = abs(vSide);
+            float body = exp(-x * x * 2.4);
+            float core = exp(-x * x * 14.0);
+            float intensity = (body * 0.42 + core * 0.92) * vAlpha;
+            vec3 col = vTint * intensity + vec3(0.96, 0.92, 0.82) * core * vAlpha * 0.34;
+            fragColor = vec4(col, 1.0);
+        }`;
+
+        // Glowing particle wall & soft bokeh discs
+        const particleVS = `#version 300 es
+        precision highp float;
+
+        layout(location = 0) in vec4 aSeed;
+        uniform vec2 uRes;
+        uniform float uDpr;
+        uniform float uTime;
+        uniform float uAlpha;
+        uniform float uWallX;
+        uniform float uBokeh;
+        uniform float uPortrait;
+
+        out float vAlpha;
+        out float vIsBokeh;
+        out vec3 vColor;
+
+        void main() {
+            float y = aSeed.x * 1.92 - 0.96;
+            float drift = sin(uTime * (0.28 + aSeed.z * 0.25) + aSeed.w * 6.28318) * 0.032;
+            float x;
+            float size;
+            float a;
+            if (uBokeh > 0.5) {
+                float sx = fract(aSeed.y - uTime * 0.009 * (0.4 + aSeed.z));
+                x = sx * 2.1 - 1.05;
+                y += cos(uTime * 0.22 + aSeed.w * 6.28) * 0.04;
+                size = (18.0 + aSeed.z * aSeed.z * 115.0) * uDpr * (uPortrait > 0.5 ? 0.65 : 1.0);
+                a = uAlpha * (0.14 + 0.16 * aSeed.w);
+                vIsBokeh = 1.0;
+            } else {
+                float ragged = (uWallX * 2.0 - 1.0) + (aSeed.y - 0.5) * 0.14 + drift;
+                x = ragged;
+                float isBig = step(0.92, aSeed.w);
+                size = mix(3.0 + aSeed.z * aSeed.z * 9.0, 42.0 + aSeed.z * 48.0, isBig) * uDpr;
+                float twinkle = 0.65 + 0.35 * sin(uTime * 2.2 + aSeed.w * 28.0);
+                a = uAlpha * mix(0.68, 0.18, isBig) * twinkle;
+                vIsBokeh = isBig;
+            }
+            gl_Position = vec4(x, y, 0.0, 1.0);
+            gl_PointSize = clamp(size, 2.0, 128.0);
+            vAlpha = a;
+            vColor = vec3(0.94, 0.74, 0.34);
+        }`;
+
+        const particleFS = `#version 300 es
+        precision highp float;
+        in float vAlpha;
+        in float vIsBokeh;
+        in vec3 vColor;
+        out vec4 fragColor;
+
+        void main() {
+            vec2 p = gl_PointCoord * 2.0 - 1.0;
+            float r = length(p);
+            if (r > 1.0) discard;
+            float glow = vIsBokeh > 0.5
+                ? smoothstep(1.0, 0.18, r) * 0.55
+                : exp(-r * r * 5.2) + exp(-r * r * 16.0) * 0.75;
+            fragColor = vec4(vColor * glow * vAlpha, 1.0);
+        }`;
+
+        // Fullscreen quad vertex shader for blur & composite
+        const fullVS = `#version 300 es
+        precision highp float;
+        const vec2 P[3] = vec2[3](vec2(-1.0, -1.0), vec2(3.0, -1.0), vec2(-1.0, 3.0));
+        out vec2 vUv;
+        void main() {
+            vec2 pos = P[gl_VertexID];
+            vUv = pos * 0.5 + 0.5;
+            gl_Position = vec4(pos, 0.0, 1.0);
+        }`;
+
+        const blurFS = `#version 300 es
+        precision highp float;
+        in vec2 vUv;
+        uniform sampler2D uTex;
+        uniform vec2 uStep;
+        out vec4 fragColor;
+
+        void main() {
+            vec3 sum = texture(uTex, vUv).rgb * 0.227027;
+            sum += texture(uTex, vUv + uStep * 1.384615).rgb * 0.316216;
+            sum += texture(uTex, vUv - uStep * 1.384615).rgb * 0.316216;
+            sum += texture(uTex, vUv + uStep * 3.230769).rgb * 0.070270;
+            sum += texture(uTex, vUv - uStep * 3.230769).rgb * 0.070270;
+            fragColor = vec4(sum, 1.0);
+        }`;
+
+        const compositeFS = `#version 300 es
+        precision highp float;
+        in vec2 vUv;
+        uniform sampler2D uSharp;
+        uniform sampler2D uBloom;
+        uniform float uLight;
+        uniform float uDim;
+        uniform vec2 uRes;
+        out vec4 fragColor;
+
+        void main() {
+            vec3 hdr = (texture(uSharp, vUv).rgb + texture(uBloom, vUv).rgb * 0.42) * uDim;
+            vec3 mapped = 1.0 - exp(-hdr * 0.96);
+
+            // Dark mode: warm obsidian stage (#0b0805)
+            vec3 stageDark = vec3(0.043, 0.031, 0.020);
+            float vig = smoothstep(1.38, 0.28, length((vUv - 0.5) * vec2(1.15, 1.05)));
+            vec3 colDark = stageDark * (0.78 + 0.22 * vig) + mapped;
+
+            // Light mode: warm xuan-paper (#f6f2eb) with luminous champagne-gold & amber silk
+            vec3 stageLight = vec3(0.965, 0.949, 0.922);
+            float energy = clamp(dot(mapped, vec3(0.38, 0.44, 0.18)) * 1.32, 0.0, 1.0);
+            vec3 inkAmber = vec3(0.68, 0.45, 0.14);
+            vec3 inkChampagne = vec3(0.85, 0.66, 0.32);
+            vec3 tint = mix(inkChampagne, inkAmber, smoothstep(0.12, 0.85, energy));
+            vec3 colLight = mix(stageLight, tint, energy * 0.48);
+
+            vec3 col = mix(colDark, colLight, uLight);
+            float dither = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
+            col += (dither - 0.5) / 255.0;
+            fragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+        }`;
+
+        const progStrand = link(strandVS, strandFS);
+        const progParticle = link(particleVS, particleFS);
+        const progBlur = link(fullVS, blurFS);
+        const progComp = link(fullVS, compositeFS);
+        if (!progStrand || !progParticle || !progBlur || !progComp) return null;
+
+        // Build strand ribbon strip geometry (64 segments)
+        const SEGS = 64;
+        const quadVerts = new Float32Array((SEGS + 1) * 4);
+        for (let i = 0; i <= SEGS; i += 1) {
+            const u = i / SEGS;
+            quadVerts[i * 4] = u;
+            quadVerts[i * 4 + 1] = -1;
+            quadVerts[i * 4 + 2] = u;
+            quadVerts[i * 4 + 3] = 1;
+        }
+        const quadVbo = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, quadVbo);
+        gl.bufferData(gl.ARRAY_BUFFER, quadVerts, gl.STATIC_DRAW);
+
+        // Deterministic PRNG for clean repeatable fibres
+        let seedState = 20261230;
+        function rand() {
+            seedState = (seedState * 1664525 + 1013904223) >>> 0;
+            return seedState / 4294967296;
+        }
+
+        function makeStrandVao(count) {
+            const vao = gl.createVertexArray();
+            gl.bindVertexArray(vao);
+            gl.bindBuffer(gl.ARRAY_BUFFER, quadVbo);
+            gl.enableVertexAttribArray(0);
+            gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+
+            const s1 = new Float32Array(count * 4);
+            const s2 = new Float32Array(count * 4);
+            for (let i = 0; i < count * 4; i += 1) {
+                s1[i] = rand();
+                s2[i] = rand();
+            }
+            const b1 = gl.createBuffer();
+            gl.bindBuffer(gl.ARRAY_BUFFER, b1);
+            gl.bufferData(gl.ARRAY_BUFFER, s1, gl.STATIC_DRAW);
+            gl.enableVertexAttribArray(1);
+            gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 0, 0);
+            gl.vertexAttribDivisor(1, 1);
+
+            const b2 = gl.createBuffer();
+            gl.bindBuffer(gl.ARRAY_BUFFER, b2);
+            gl.bufferData(gl.ARRAY_BUFFER, s2, gl.STATIC_DRAW);
+            gl.enableVertexAttribArray(2);
+            gl.vertexAttribPointer(2, 4, gl.FLOAT, false, 0, 0);
+            gl.vertexAttribDivisor(2, 1);
+
+            gl.bindVertexArray(null);
+            return { vao, count };
+        }
+
+        function makeParticleVao(count) {
+            const vao = gl.createVertexArray();
+            gl.bindVertexArray(vao);
+            const data = new Float32Array(count * 4);
+            for (let i = 0; i < count * 4; i += 1) data[i] = rand();
+            const buf = gl.createBuffer();
+            gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+            gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+            gl.enableVertexAttribArray(0);
+            gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0);
+            gl.bindVertexArray(null);
+            return { vao, count };
+        }
+
+        const heroFan = makeStrandVao(260);
+        const brushFan = makeStrandVao(320);
+        const beamGroup = makeStrandVao(216);
+        const irisGroup = makeStrandVao(520);
+        const wallBeads1 = makeParticleVao(240);
+        const wallBeads2 = makeParticleVao(180);
+        const bokehDots = makeParticleVao(28);
+        const emptyVao = gl.createVertexArray();
+
+        // FBO helper
+        function makeFbo(w, h) {
+            const tex = gl.createTexture();
+            gl.bindTexture(gl.TEXTURE_2D, tex);
+            const internalFmt = hasFloat ? gl.RGBA16F : gl.RGBA8;
+            const type = hasFloat ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE;
+            gl.texImage2D(gl.TEXTURE_2D, 0, internalFmt, w, h, 0, gl.RGBA, type, null);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+            const fbo = gl.createFramebuffer();
+            gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+            gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+            const ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+            gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+            return ok ? { fbo, tex, w, h } : null;
+        }
+
+        let sceneFbo = null;
+        let bloomA = null;
+        let bloomB = null;
+        let cssW = 1;
+        let cssH = 1;
+        let dpr = 1;
+
+        function resize() {
+            cssW = Math.max(1, window.innerWidth);
+            cssH = Math.max(1, window.innerHeight);
+            dpr = Math.min(window.devicePixelRatio || 1, cssW > 1600 ? 1.25 : 1.5);
+            const rw = Math.max(2, Math.floor(cssW * dpr));
+            const rh = Math.max(2, Math.floor(cssH * dpr));
+            canvas.width = rw;
+            canvas.height = rh;
+
+            [sceneFbo, bloomA, bloomB].forEach((f) => {
+                if (f) {
+                    gl.deleteFramebuffer(f.fbo);
+                    gl.deleteTexture(f.tex);
+                }
+            });
+            sceneFbo = makeFbo(rw, rh);
+            const bw = Math.max(2, Math.floor(rw * 0.25));
+            const bh = Math.max(2, Math.floor(rh * 0.25));
+            bloomA = makeFbo(bw, bh);
+            bloomB = makeFbo(bw, bh);
+        }
+
+        resize();
+        window.addEventListener("resize", resize, { passive: true });
+        if (!sceneFbo || !bloomA || !bloomB) return null;
+
+        // Cache uniform locations
+        const U = {};
+        [
+            "uRes", "uDpr", "uTime", "uMode", "uReveal", "uDensity", "uSpread",
+            "uDroop", "uWaveAmp", "uAlpha", "uWidth", "uFocus", "uDof",
+            "uDolly", "uYaw", "uOrigin", "uLength", "uWallX", "uWallSoft",
+            "uMorphHG", "uHGRadius", "uHGTwist", "uMorphTube", "uTubeScale",
+            "uTubePushZ", "uTubeTiltX", "uRoll", "uIrisIn", "uIrisOut",
+            "uIrisTilt", "uPointer", "uPortrait"
+        ].forEach((n) => { U[n] = gl.getUniformLocation(progStrand, n); });
+
+        const PU = {
+            uRes: gl.getUniformLocation(progParticle, "uRes"),
+            uDpr: gl.getUniformLocation(progParticle, "uDpr"),
+            uTime: gl.getUniformLocation(progParticle, "uTime"),
+            uAlpha: gl.getUniformLocation(progParticle, "uAlpha"),
+            uWallX: gl.getUniformLocation(progParticle, "uWallX"),
+            uBokeh: gl.getUniformLocation(progParticle, "uBokeh"),
+            uPortrait: gl.getUniformLocation(progParticle, "uPortrait"),
+        };
+
+        const BU = {
+            uTex: gl.getUniformLocation(progBlur, "uTex"),
+            uStep: gl.getUniformLocation(progBlur, "uStep"),
+        };
+
+        const CU = {
+            uSharp: gl.getUniformLocation(progComp, "uSharp"),
+            uBloom: gl.getUniformLocation(progComp, "uBloom"),
+            uLight: gl.getUniformLocation(progComp, "uLight"),
+            uDim: gl.getUniformLocation(progComp, "uDim"),
+            uRes: gl.getUniformLocation(progComp, "uRes"),
+        };
+
+        function drawStrands(group, opts) {
+            if (opts.alpha <= 0.002) return;
+            gl.uniform1f(U.uMode, opts.mode);
+            gl.uniform1f(U.uReveal, opts.reveal ?? 1.0);
+            gl.uniform1f(U.uDensity, opts.density ?? 1.0);
+            gl.uniform1f(U.uSpread, opts.spread ?? 1.8);
+            gl.uniform1f(U.uDroop, opts.droop ?? 0.0);
+            gl.uniform1f(U.uWaveAmp, opts.waveAmp ?? 0.05);
+            gl.uniform1f(U.uAlpha, opts.alpha);
+            gl.uniform1f(U.uWidth, opts.width ?? 1.8);
+            gl.uniform1f(U.uFocus, opts.focus ?? 6.0);
+            gl.uniform1f(U.uDof, opts.dof ?? 0.45);
+            gl.uniform1f(U.uDolly, opts.dolly ?? 0.0);
+            gl.uniform1f(U.uYaw, opts.yaw ?? 0.0);
+            gl.uniform2f(U.uOrigin, opts.ox ?? 1.0, opts.oy ?? 0.5);
+            gl.uniform1f(U.uLength, opts.length ?? 2.0);
+            gl.uniform1f(U.uWallX, opts.wallX ?? 0.49);
+            gl.uniform1f(U.uWallSoft, opts.wallSoft ?? 0.05);
+            gl.uniform1f(U.uMorphHG, opts.morphHG ?? 0.0);
+            gl.uniform1f(U.uHGRadius, opts.hgRadius ?? 1.0);
+            gl.uniform1f(U.uHGTwist, opts.hgTwist ?? 2.0);
+            gl.uniform1f(U.uMorphTube, opts.morphTube ?? 0.0);
+            gl.uniform1f(U.uTubeScale, opts.tubeScale ?? 1.0);
+            gl.uniform1f(U.uTubePushZ, opts.tubePushZ ?? 0.0);
+            gl.uniform1f(U.uTubeTiltX, opts.tubeTiltX ?? 0.0);
+            gl.uniform1f(U.uRoll, opts.roll ?? 0.0);
+            gl.uniform1f(U.uIrisIn, opts.irisIn ?? 0.1);
+            gl.uniform1f(U.uIrisOut, opts.irisOut ?? 0.5);
+            gl.uniform1f(U.uIrisTilt, opts.irisTilt ?? 0.5);
+            gl.bindVertexArray(group.vao);
+            gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, (SEGS + 1) * 2, group.count);
+        }
+
+        function drawParticles(group, alpha, wallX, isBokeh, portrait, time) {
+            if (alpha <= 0.002) return;
+            gl.uniform2f(PU.uRes, sceneFbo.w, sceneFbo.h);
+            gl.uniform1f(PU.uDpr, dpr);
+            gl.uniform1f(PU.uTime, time);
+            gl.uniform1f(PU.uAlpha, alpha);
+            gl.uniform1f(PU.uWallX, wallX);
+            gl.uniform1f(PU.uBokeh, isBokeh ? 1.0 : 0.0);
+            gl.uniform1f(PU.uPortrait, portrait);
+            gl.bindVertexArray(group.vao);
+            gl.drawArrays(gl.POINTS, 0, group.count);
+        }
+
+        return function renderFrame(tau, introSec, time, ptrX, ptrY, lightMix, outsideRatio) {
+            const portrait = (cssW <= 820 || cssW < cssH) ? 1.0 : 0.0;
+            const introGrow = reducedMotion ? 1.0 : smoothstep(0.15, 2.0, introSec);
+            const introDensity = reducedMotion ? 1.0 : lerp(0.32, 1.0, smoothstep(0.25, 1.9, introSec));
+            const introBokeh = reducedMotion ? 1.0 : smoothstep(0.6, 1.8, introSec);
+
+            gl.bindFramebuffer(gl.FRAMEBUFFER, sceneFbo.fbo);
+            gl.viewport(0, 0, sceneFbo.w, sceneFbo.h);
+            gl.clearColor(0, 0, 0, 1);
+            gl.clear(gl.COLOR_BUFFER_BIT);
+            gl.enable(gl.BLEND);
+            gl.blendFunc(gl.ONE, gl.ONE);
+
+            gl.useProgram(progStrand);
+            gl.uniform2f(U.uRes, sceneFbo.w, sceneFbo.h);
+            gl.uniform1f(U.uDpr, dpr);
+            gl.uniform1f(U.uTime, time);
+            gl.uniform2f(U.uPointer, ptrX, ptrY);
+            gl.uniform1f(U.uPortrait, portrait);
+
+            // 1. Hero Fan
+            const hAlpha = trHeroAlpha(tau);
+            const hDolly = trHeroDolly(tau);
+            drawStrands(heroFan, {
+                mode: 0,
+                reveal: introGrow,
+                density: introDensity,
+                spread: portrait > 0.5 ? 1.55 : 2.05,
+                droop: 0.08,
+                waveAmp: trHeroWave(tau),
+                alpha: hAlpha * 0.42,
+                width: 1.95,
+                focus: 6.0 - hDolly * 0.85,
+                dof: 0.55,
+                dolly: hDolly,
+                yaw: trHeroYaw(tau),
+                ox: 1.02 + trHeroShiftX(tau),
+                oy: (portrait > 0.5 ? 0.34 : 0.52) + trHeroDrop(tau) * 0.4,
+                length: 2.05,
+                wallX: trHeroWallX(tau),
+                wallSoft: 0.06,
+            });
+
+            // 2. Node Brush
+            const bReveal = trBrushReveal(tau);
+            const bAlpha = trBrushAlpha(tau);
+            if (bReveal > 0.004 && bAlpha > 0.004) {
+                drawStrands(brushFan, {
+                    mode: 0,
+                    reveal: bReveal,
+                    density: 1.0,
+                    spread: trBrushSpread(tau),
+                    droop: trBrushDroop(tau),
+                    waveAmp: 0.14,
+                    alpha: bAlpha * 0.38,
+                    width: lerp(2.6, 1.75, smoothstep(6.2, 8.2, tau)),
+                    focus: 6.0,
+                    dof: 0.48,
+                    ox: trBrushNodeX(tau),
+                    oy: trBrushNodeY(tau),
+                    length: 1.48,
+                    wallX: trWall2X(tau),
+                    wallSoft: 0.055,
+                });
+            }
+
+            // 3. Beam -> Ruled Hourglass -> Catmull-Rom Satin Tube
+            const beamAlpha = trBeamAlpha(tau);
+            if (beamAlpha > 0.004) {
+                drawStrands(beamGroup, {
+                    mode: 1,
+                    reveal: trBeamReveal(tau),
+                    density: 1.0,
+                    alpha: beamAlpha * 0.48,
+                    width: lerp(2.1, 3.0, smoothstep(13.0, 14.5, tau)),
+                    focus: 6.0,
+                    dof: 0.38,
+                    ox: trBeamAnchorX(tau),
+                    oy: 0.5,
+                    morphHG: trMorphHourglass(tau),
+                    hgRadius: trHourglassRadius(tau),
+                    hgTwist: trHourglassTwist(tau),
+                    morphTube: trMorphTube(tau),
+                    tubeScale: trTubeScale(tau),
+                    tubePushZ: trTubePushZ(tau),
+                    tubeTiltX: trTubeTiltX(tau),
+                    roll: trBeamRoll(tau),
+                });
+            }
+
+            // 4. Radial Iris opening above Workspace
+            const irisAlpha = trIrisAlpha(tau);
+            if (irisAlpha > 0.004) {
+                drawStrands(irisGroup, {
+                    mode: 2,
+                    alpha: irisAlpha * 0.36,
+                    width: 1.9,
+                    focus: 6.0,
+                    dof: 0.25,
+                    ox: 0.5,
+                    oy: trIrisY(tau),
+                    irisIn: trIrisInner(tau),
+                    irisOut: trIrisOuter(tau),
+                    irisTilt: trIrisTilt(tau),
+                });
+            }
+
+            // Particles: Wall 1, Wall 2, Soft Bokeh
+            gl.useProgram(progParticle);
+            drawParticles(wallBeads1, trHeroWallGlow(tau) * 0.62, trHeroWallX(tau), false, portrait, time);
+            drawParticles(wallBeads2, trWall2Glow(tau) * 0.62, trWall2X(tau), false, portrait, time);
+            drawParticles(bokehDots, introBokeh * trBokehScroll(tau) * 0.48, 0.5, true, portrait, time);
+
+            gl.disable(gl.BLEND);
+
+            // Bloom horizontal pass
+            gl.bindVertexArray(emptyVao);
+            gl.useProgram(progBlur);
+            gl.bindFramebuffer(gl.FRAMEBUFFER, bloomA.fbo);
+            gl.viewport(0, 0, bloomA.w, bloomA.h);
+            gl.activeTexture(gl.TEXTURE0);
+            gl.bindTexture(gl.TEXTURE_2D, sceneFbo.tex);
+            gl.uniform1i(BU.uTex, 0);
+            gl.uniform2f(BU.uStep, 1.0 / bloomA.w, 0.0);
+            gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+            // Bloom vertical pass
+            gl.bindFramebuffer(gl.FRAMEBUFFER, bloomB.fbo);
+            gl.bindTexture(gl.TEXTURE_2D, bloomA.tex);
+            gl.uniform2f(BU.uStep, 0.0, 1.0 / bloomA.h);
+            gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+            // Final composite to screen
+            gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+            gl.viewport(0, 0, canvas.width, canvas.height);
+            gl.useProgram(progComp);
+            gl.activeTexture(gl.TEXTURE0);
+            gl.bindTexture(gl.TEXTURE_2D, sceneFbo.tex);
+            gl.uniform1i(CU.uSharp, 0);
+            gl.activeTexture(gl.TEXTURE1);
+            gl.bindTexture(gl.TEXTURE_2D, bloomB.tex);
+            gl.uniform1i(CU.uBloom, 1);
+            gl.uniform1f(CU.uLight, lightMix);
+            // Softly calm the background glow when reading the workspace articles
+            const dimFactor = lerp(1.0, 0.34, clamp(outsideRatio * 1.4, 0, 1));
+            gl.uniform1f(CU.uDim, dimFactor);
+            gl.uniform2f(CU.uRes, canvas.width, canvas.height);
+            gl.drawArrays(gl.TRIANGLES, 0, 3);
+        };
+    }
+
+    /* ----------------------------------------------------------------------
+       5. High-Craft 2D Canvas Fallback (if WebGL2 unavailable)
+       ---------------------------------------------------------------------- */
+    function init2DFallback() {
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return () => {};
+        let w = 1;
+        let h = 1;
+
+        function resize() {
+            const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+            w = Math.max(1, window.innerWidth);
+            h = Math.max(1, window.innerHeight);
+            canvas.width = Math.floor(w * dpr);
+            canvas.height = Math.floor(h * dpr);
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+        resize();
+        window.addEventListener("resize", resize, { passive: true });
+
+        return function render2D(tau, _introSec, time, _px, _py, lightMix, outsideRatio) {
+            const dim = lerp(1.0, 0.32, clamp(outsideRatio * 1.4, 0, 1));
+            ctx.fillStyle = lightMix > 0.5 ? "#f6f2eb" : "#0b0805";
+            ctx.fillRect(0, 0, w, h);
+
+            ctx.save();
+            ctx.globalCompositeOperation = lightMix > 0.5 ? "source-over" : "lighter";
+            const count = 48;
+            const stage = smoothstep(3.2, 20.0, tau);
+            const ox = lerp(w * 1.02, w * 0.5, smoothstep(10.0, 18.6, tau));
+            const oy = lerp(h * 0.52, h * 0.34, smoothstep(14.0, 21.0, tau));
+
+            for (let i = 0; i < count; i += 1) {
+                const t = i / (count - 1) - 0.5;
+                ctx.beginPath();
+                ctx.strokeStyle = lightMix > 0.5
+                    ? `rgba(180, 120, 36, ${(0.18 * dim).toFixed(3)})`
+                    : `rgba(231, 189, 100, ${((0.18 + Math.abs(t) * 0.14) * dim).toFixed(3)})`;
+                ctx.lineWidth = 1.1;
+                if (tau > 18.0) {
+                    const ang = (i / count) * Math.PI * 2 + time * 0.1;
+                    const r1 = lerp(30, 120, smoothstep(18.0, 22.0, tau));
+                    const r2 = lerp(120, Math.min(w, h) * 0.48, smoothstep(18.0, 22.0, tau));
+                    ctx.moveTo(ox + Math.cos(ang) * r1, oy + Math.sin(ang) * r1 * 0.72);
+                    ctx.lineTo(ox + Math.cos(ang) * r2, oy + Math.sin(ang) * r2 * 0.72);
+                } else {
+                    const span = w * lerp(0.95, 0.7, stage);
+                    const spread = h * 0.65;
+                    ctx.moveTo(ox, oy);
+                    ctx.bezierCurveTo(
+                        ox - span * 0.35, oy + t * spread * 0.6 + Math.sin(time + i * 0.3) * 18,
+                        ox - span * 0.65, oy + t * spread * 1.15 - Math.cos(time * 0.8 + i * 0.25) * 22,
+                        ox - span, oy + t * spread * 0.9
+                    );
+                }
+                ctx.stroke();
+            }
+            ctx.restore();
+        };
+    }
+
+    /* ----------------------------------------------------------------------
+       6. Single Unified rAF Loop
+       ---------------------------------------------------------------------- */
+    const draw = initWebGL2() || init2DFallback();
+    const tStart = performance.now();
+    let lastNow = tStart;
+    let sSm = 0;
+    let lightMix = document.documentElement.dataset.theme === "light" ? 1 : 0;
+    let ptrX = 0;
+    let ptrY = 0;
+    let ptrTX = 0;
+    let ptrTY = 0;
+
+    window.addEventListener("pointermove", (e) => {
+        ptrTX = (e.clientX / Math.max(window.innerWidth, 1)) * 2 - 1;
+        ptrTY = -((e.clientY / Math.max(window.innerHeight, 1)) * 2 - 1);
+    }, { passive: true });
+
+    function computeScrollGoal() {
+        const rect = trackEl.getBoundingClientRect();
+        const scrollable = Math.max(1, trackEl.offsetHeight - window.innerHeight);
+        const progress = clamp(-rect.top / scrollable, 0, 1);
+        const pastPx = Math.max(0, -rect.bottom + window.innerHeight * 0.25);
+        const outsideRatio = clamp(pastPx / Math.max(window.innerHeight * 0.75, 1), 0, 1);
+        return { goal: progress * 18, outsideRatio };
+    }
+
+    const init = computeScrollGoal();
+    sSm = init.goal;
+
+    function tick(now) {
+        const dt = Math.min(64, Math.max(1, now - lastNow));
+        lastNow = now;
+        const introSec = (now - tStart) * 0.001;
+        const { goal, outsideRatio } = computeScrollGoal();
+
+        if (reducedMotion) {
+            sSm = goal;
+        } else {
+            sSm += (goal - sSm) * (1 - Math.exp(-dt / 140));
+        }
+
+        const tau = scrollToTau(sSm);
+        const targetLight = document.documentElement.dataset.theme === "light" ? 1 : 0;
+        lightMix += (targetLight - lightMix) * (reducedMotion ? 1 : 0.14);
+        ptrX += (ptrTX - ptrX) * 0.08;
+        ptrY += (ptrTY - ptrY) * 0.08;
+
+        updateDom(tau, introSec, outsideRatio, goal);
+        if (!document.hidden) {
+            draw(tau, introSec, introSec, ptrX, ptrY, lightMix, outsideRatio);
+        }
+        window.requestAnimationFrame(tick);
+    }
+
+    document.documentElement.classList.add("cinema-active");
+    updateDom(scrollToTau(sSm), reducedMotion ? 10 : 0.05, init.outsideRatio, init.goal);
+    window.requestAnimationFrame(tick);
+})();

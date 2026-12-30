@@ -144,6 +144,8 @@
 
     /* 5. Real-Time WebGL GLSL 3D Liquid Silk & Chromatic Caustic Refraction Shader */
     function initInteractiveSpatialCanvas() {
+        // Homepage uses dedicated WebGL2 Cinematic Energy Fibres engine
+        if (document.body.dataset.page === "home" || document.getElementById("cinemaCanvas")) return;
         if (reducedMotion) return;
         const container = document.querySelector(".spatial-canvas");
         if (!container) return;
@@ -278,31 +280,31 @@
                 // Thin-film chromatic dispersion spectrum
                 vec3 prism = 0.5 + 0.5 * cos(6.28318 * (vec3(0.02, 0.35, 0.68) + h * 0.42 + s0.y * 0.28 + fresnel * 0.65));
 
-                // Daylight Sculpted Pearl & Glacier Sapphire Silk
-                vec3 lightBase = vec3(0.935, 0.955, 0.988);
-                vec3 lightSapphire = vec3(0.765, 0.855, 0.992);
-                vec3 lightCyan = vec3(0.775, 0.922, 0.992);
-                vec3 lightIris = vec3(0.865, 0.835, 0.988);
+                // Daylight Warm Xuan-Paper & Burnished Gold Silk
+                vec3 lightBase = vec3(0.965, 0.949, 0.922);
+                vec3 lightSapphire = vec3(0.935, 0.878, 0.780);
+                vec3 lightCyan = vec3(0.895, 0.898, 0.920);
+                vec3 lightIris = vec3(0.925, 0.855, 0.735);
 
-                vec3 colLight = mix(lightBase, lightSapphire, smoothstep(-0.65, 0.75, h) * 0.72);
-                colLight = mix(colLight, lightCyan, smoothstep(-0.4, 0.85, s0.y) * 0.46);
-                colLight = mix(colLight, lightIris, smoothstep(-0.3, 0.9, s0.z) * 0.38);
-                colLight *= (0.94 + 0.09 * diff1);
-                colLight += vec3(1.0) * (spec1 * 0.30 + caustic * 0.16);
-                colLight += mix(vec3(0.45, 0.68, 1.0), prism, 0.55) * (spec2 * 0.34 + fresnel * 0.15 + ptrGlow * 0.08);
+                vec3 colLight = mix(lightBase, lightSapphire, smoothstep(-0.65, 0.75, h) * 0.62);
+                colLight = mix(colLight, lightCyan, smoothstep(-0.4, 0.85, s0.y) * 0.34);
+                colLight = mix(colLight, lightIris, smoothstep(-0.3, 0.9, s0.z) * 0.36);
+                colLight *= (0.95 + 0.08 * diff1);
+                colLight += vec3(1.0, 0.96, 0.88) * (spec1 * 0.28 + caustic * 0.14);
+                colLight += mix(vec3(0.86, 0.68, 0.34), prism, 0.35) * (spec2 * 0.28 + fresnel * 0.12 + ptrGlow * 0.07);
 
-                // Midnight Deep Obsidian & Bioluminescent Cobalt-Cyan Caustics
-                vec3 darkBase = vec3(0.012, 0.020, 0.048);
-                vec3 darkCobalt = vec3(0.038, 0.105, 0.258);
-                vec3 darkTeal = vec3(0.028, 0.172, 0.298);
-                vec3 darkViolet = vec3(0.095, 0.058, 0.225);
+                // Midnight Warm Obsidian & Champagne-Gold Caustics
+                vec3 darkBase = vec3(0.043, 0.031, 0.020);
+                vec3 darkCobalt = vec3(0.165, 0.115, 0.045);
+                vec3 darkTeal = vec3(0.055, 0.095, 0.145);
+                vec3 darkViolet = vec3(0.125, 0.078, 0.038);
 
-                vec3 colDark = mix(darkBase, darkCobalt, smoothstep(-0.65, 0.82, h) * 0.76);
-                colDark = mix(colDark, darkTeal, smoothstep(-0.30, 0.88, s0.y) * 0.46);
+                vec3 colDark = mix(darkBase, darkCobalt, smoothstep(-0.65, 0.82, h) * 0.72);
+                colDark = mix(colDark, darkTeal, smoothstep(-0.30, 0.88, s0.y) * 0.34);
                 colDark = mix(colDark, darkViolet, smoothstep(-0.20, 0.94, s0.z) * 0.42);
-                colDark *= (0.82 + 0.28 * diff1);
-                colDark += mix(vec3(0.30, 0.60, 0.96), prism, 0.40) * (spec1 * 0.36 + caustic * 0.21 + fresnel * 0.18);
-                colDark += mix(vec3(0.36, 0.78, 0.98), prism, 0.50) * (spec2 * 0.50 + ptrGlow * 0.11);
+                colDark *= (0.84 + 0.26 * diff1);
+                colDark += mix(vec3(0.92, 0.74, 0.38), prism, 0.28) * (spec1 * 0.30 + caustic * 0.18 + fresnel * 0.16);
+                colDark += mix(vec3(0.96, 0.85, 0.60), prism, 0.32) * (spec2 * 0.42 + ptrGlow * 0.10);
 
                 vec3 col = mix(colLight, colDark, u_dark);
 
@@ -758,6 +760,17 @@
             const fetchIpGeo = async () => {
                 const providers = [
                     async () => {
+                        const d = await fetchJsonWithTimeout("https://get.geojs.io/v1/ip/geo.json");
+                        return {
+                            city: d.city || "",
+                            region: d.region || "",
+                            country: d.country || "",
+                            lat: Number(d.latitude),
+                            lon: Number(d.longitude),
+                            timezone: d.timezone || ""
+                        };
+                    },
+                    async () => {
                         const d = await fetchJsonWithTimeout("https://ipwho.is/");
                         if (d.success === false) throw new Error("ipwho failed");
                         return {
@@ -767,17 +780,6 @@
                             lat: Number(d.latitude),
                             lon: Number(d.longitude),
                             timezone: d.timezone && d.timezone.id ? d.timezone.id : ""
-                        };
-                    },
-                    async () => {
-                        const d = await fetchJsonWithTimeout("https://get.geojs.io/v1/ip/geo.json");
-                        return {
-                            city: d.city || "",
-                            region: d.region || "",
-                            country: d.country || "",
-                            lat: Number(d.latitude),
-                            lon: Number(d.longitude),
-                            timezone: d.timezone || ""
                         };
                     },
                     async () => {
