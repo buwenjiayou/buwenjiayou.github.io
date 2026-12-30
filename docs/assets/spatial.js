@@ -146,7 +146,8 @@
     function initInteractiveSpatialCanvas() {
         // Homepage uses dedicated WebGL2 Cinematic Energy Fibres engine
         if (document.body.dataset.page === "home" || document.getElementById("cinemaCanvas")) return;
-        if (reducedMotion) return;
+        // Skip heavy per-pixel Simplex Noise shader on mobile/touch for silky article scrolling
+        if (reducedMotion || !finePointer || window.innerWidth <= 820) return;
         const container = document.querySelector(".spatial-canvas");
         if (!container) return;
 

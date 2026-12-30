@@ -13,6 +13,10 @@
     const reducedMotion = Boolean(
         window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches
     );
+    const isMobile = Boolean(
+        (window.matchMedia && window.matchMedia("(hover: none) and (pointer: coarse)").matches) ||
+        window.innerWidth <= 820
+    );
 
     const clamp = (v, min, max) => (v < min ? min : v > max ? max : v);
     const lerp = (a, b, t) => a + (b - a) * t;
@@ -295,12 +299,11 @@
         }
 
         // Workspace Deck 3D perspective lift rising seamlessly right behind Scene 3
+        // On mobile, skip giant-layer rotateX to keep touch momentum silky smooth
         if (workspaceDeck) {
-            if (reducedMotion || tau >= 21.8 || outsideRatio > 0.02) {
-                if (workspaceDeck.style.transform !== "") {
-                    workspaceDeck.style.transform = "";
-                    workspaceDeck.style.opacity = "1";
-                }
+            if (isMobile || reducedMotion || tau >= 21.8 || outsideRatio > 0.02) {
+                if (workspaceDeck.style.transform !== "") workspaceDeck.style.transform = "";
+                if (workspaceDeck.style.opacity !== "1") workspaceDeck.style.opacity = "1";
             } else {
                 const lift = smoothstep(18.2, 21.8, tau);
                 const rotX = lerp(10, 0, lift);
@@ -347,8 +350,9 @@
         });
         if (!gl) return null;
 
-        const hasFloat = Boolean(gl.getExtension("EXT_color_buffer_float"));
-        gl.getExtension("OES_texture_float_linear");
+        const hasFloat = !isMobile && Boolean(gl.getExtension("EXT_color_buffer_float"));
+        if (hasFloat) gl.getExtension("OES_texture_float_linear");
+        const useBloom = !isMobile;
 
         function compile(type, src) {
             const sh = gl.createShader(type);
@@ -733,13 +737,16 @@
         in vec2 vUv;
         uniform sampler2D uSharp;
         uniform sampler2D uBloom;
+        uniform float uBloomWeight;
         uniform float uLight;
         uniform float uDim;
         uniform vec2 uRes;
         out vec4 fragColor;
 
         void main() {
-            vec3 hdr = (texture(uSharp, vUv).rgb + texture(uBloom, vUv).rgb * 0.42) * uDim;
+            vec3 sharp = texture(uSharp, vUv).rgb;
+            vec3 bloom = uBloomWeight > 0.001 ? texture(uBloom, vUv).rgb * uBloomWeight : vec3(0.0);
+            vec3 hdr = (sharp + bloom) * uDim;
             vec3 mapped = 1.0 - exp(-hdr * 0.96);
 
             // Dark mode: warm obsidian stage (#0b0805)
@@ -767,8 +774,8 @@
         const progComp = link(fullVS, compositeFS);
         if (!progStrand || !progParticle || !progBlur || !progComp) return null;
 
-        // Build strand ribbon strip geometry (64 segments)
-        const SEGS = 64;
+        // Build strand ribbon strip geometry (mobile uses 28 segments for high FPS)
+        const SEGS = isMobile ? 28 : 64;
         const quadVerts = new Float32Array((SEGS + 1) * 4);
         for (let i = 0; i <= SEGS; i += 1) {
             const u = i / SEGS;
@@ -833,13 +840,13 @@
             return { vao, count };
         }
 
-        const heroFan = makeStrandVao(260);
-        const brushFan = makeStrandVao(320);
-        const beamGroup = makeStrandVao(216);
-        const irisGroup = makeStrandVao(520);
-        const wallBeads1 = makeParticleVao(240);
-        const wallBeads2 = makeParticleVao(180);
-        const bokehDots = makeParticleVao(28);
+        const heroFan = makeStrandVao(isMobile ? 116 : 260);
+        const brushFan = makeStrandVao(isMobile ? 128 : 320);
+        const beamGroup = makeStrandVao(isMobile ? 96 : 216);
+        const irisGroup = makeStrandVao(isMobile ? 210 : 520);
+        const wallBeads1 = makeParticleVao(isMobile ? 90 : 240);
+        const wallBeads2 = makeParticleVao(isMobile ? 70 : 180);
+        const bokehDots = makeParticleVao(isMobile ? 14 : 28);
         const emptyVao = gl.createVertexArray();
 
         // FBO helper
@@ -864,14 +871,22 @@
         let sceneFbo = null;
         let bloomA = null;
         let bloomB = null;
-        let cssW = 1;
-        let cssH = 1;
+        let cssW = 0;
+        let cssH = 0;
         let dpr = 1;
 
-        function resize() {
-            cssW = Math.max(1, window.innerWidth);
-            cssH = Math.max(1, window.innerHeight);
-            dpr = Math.min(window.devicePixelRatio || 1, cssW > 1600 ? 1.25 : 1.5);
+        function resize(force) {
+            const nextW = Math.max(1, window.innerWidth);
+            const nextH = Math.max(1, window.innerHeight);
+            // Ignore small mobile browser address-bar height jitters so scrolling never stalls on FBO realloc
+            if (!force && isMobile && cssW === nextW && Math.abs(nextH - cssH) < 160) {
+                return;
+            }
+            cssW = nextW;
+            cssH = nextH;
+            dpr = isMobile
+                ? Math.min(window.devicePixelRatio || 1, 1.0)
+                : Math.min(window.devicePixelRatio || 1, cssW > 1600 ? 1.25 : 1.5);
             const rw = Math.max(2, Math.floor(cssW * dpr));
             const rh = Math.max(2, Math.floor(cssH * dpr));
             canvas.width = rw;
@@ -884,15 +899,20 @@
                 }
             });
             sceneFbo = makeFbo(rw, rh);
-            const bw = Math.max(2, Math.floor(rw * 0.25));
-            const bh = Math.max(2, Math.floor(rh * 0.25));
-            bloomA = makeFbo(bw, bh);
-            bloomB = makeFbo(bw, bh);
+            if (useBloom) {
+                const bw = Math.max(2, Math.floor(rw * 0.25));
+                const bh = Math.max(2, Math.floor(rh * 0.25));
+                bloomA = makeFbo(bw, bh);
+                bloomB = makeFbo(bw, bh);
+            } else {
+                bloomA = null;
+                bloomB = null;
+            }
         }
 
-        resize();
-        window.addEventListener("resize", resize, { passive: true });
-        if (!sceneFbo || !bloomA || !bloomB) return null;
+        resize(true);
+        window.addEventListener("resize", () => resize(false), { passive: true });
+        if (!sceneFbo || (useBloom && (!bloomA || !bloomB))) return null;
 
         // Cache uniform locations
         const U = {};
@@ -923,6 +943,7 @@
         const CU = {
             uSharp: gl.getUniformLocation(progComp, "uSharp"),
             uBloom: gl.getUniformLocation(progComp, "uBloom"),
+            uBloomWeight: gl.getUniformLocation(progComp, "uBloomWeight"),
             uLight: gl.getUniformLocation(progComp, "uLight"),
             uDim: gl.getUniformLocation(progComp, "uDim"),
             uRes: gl.getUniformLocation(progComp, "uRes"),
@@ -994,6 +1015,9 @@
             gl.uniform2f(U.uPointer, ptrX, ptrY);
             gl.uniform1f(U.uPortrait, portrait);
 
+            const aBoost = isMobile ? 1.42 : 1.0;
+            const wBoost = isMobile ? 1.28 : 1.0;
+
             // 1. Hero Fan
             const hAlpha = trHeroAlpha(tau);
             const hDolly = trHeroDolly(tau);
@@ -1004,8 +1028,8 @@
                 spread: portrait > 0.5 ? 1.55 : 2.05,
                 droop: 0.08,
                 waveAmp: trHeroWave(tau),
-                alpha: hAlpha * 0.42,
-                width: 1.95,
+                alpha: hAlpha * 0.42 * aBoost,
+                width: 1.95 * wBoost,
                 focus: 6.0 - hDolly * 0.85,
                 dof: 0.55,
                 dolly: hDolly,
@@ -1028,8 +1052,8 @@
                     spread: trBrushSpread(tau),
                     droop: trBrushDroop(tau),
                     waveAmp: 0.14,
-                    alpha: bAlpha * 0.38,
-                    width: lerp(2.6, 1.75, smoothstep(6.2, 8.2, tau)),
+                    alpha: bAlpha * 0.38 * aBoost,
+                    width: lerp(2.6, 1.75, smoothstep(6.2, 8.2, tau)) * wBoost,
                     focus: 6.0,
                     dof: 0.48,
                     ox: trBrushNodeX(tau),
@@ -1047,8 +1071,8 @@
                     mode: 1,
                     reveal: trBeamReveal(tau),
                     density: 1.0,
-                    alpha: beamAlpha * 0.48,
-                    width: lerp(2.1, 3.0, smoothstep(13.0, 14.5, tau)),
+                    alpha: beamAlpha * 0.48 * aBoost,
+                    width: lerp(2.1, 3.0, smoothstep(13.0, 14.5, tau)) * wBoost,
                     focus: 6.0,
                     dof: 0.38,
                     ox: trBeamAnchorX(tau),
@@ -1069,8 +1093,8 @@
             if (irisAlpha > 0.004) {
                 drawStrands(irisGroup, {
                     mode: 2,
-                    alpha: irisAlpha * 0.36,
-                    width: 1.9,
+                    alpha: irisAlpha * 0.36 * aBoost,
+                    width: 1.9 * wBoost,
                     focus: 6.0,
                     dof: 0.25,
                     ox: 0.5,
@@ -1083,28 +1107,30 @@
 
             // Particles: Wall 1, Wall 2, Soft Bokeh
             gl.useProgram(progParticle);
-            drawParticles(wallBeads1, trHeroWallGlow(tau) * 0.62, trHeroWallX(tau), false, portrait, time);
-            drawParticles(wallBeads2, trWall2Glow(tau) * 0.62, trWall2X(tau), false, portrait, time);
+            drawParticles(wallBeads1, trHeroWallGlow(tau) * 0.62 * aBoost, trHeroWallX(tau), false, portrait, time);
+            drawParticles(wallBeads2, trWall2Glow(tau) * 0.62 * aBoost, trWall2X(tau), false, portrait, time);
             drawParticles(bokehDots, introBokeh * trBokehScroll(tau) * 0.48, 0.5, true, portrait, time);
 
             gl.disable(gl.BLEND);
-
-            // Bloom horizontal pass
             gl.bindVertexArray(emptyVao);
-            gl.useProgram(progBlur);
-            gl.bindFramebuffer(gl.FRAMEBUFFER, bloomA.fbo);
-            gl.viewport(0, 0, bloomA.w, bloomA.h);
-            gl.activeTexture(gl.TEXTURE0);
-            gl.bindTexture(gl.TEXTURE_2D, sceneFbo.tex);
-            gl.uniform1i(BU.uTex, 0);
-            gl.uniform2f(BU.uStep, 1.0 / bloomA.w, 0.0);
-            gl.drawArrays(gl.TRIANGLES, 0, 3);
 
-            // Bloom vertical pass
-            gl.bindFramebuffer(gl.FRAMEBUFFER, bloomB.fbo);
-            gl.bindTexture(gl.TEXTURE_2D, bloomA.tex);
-            gl.uniform2f(BU.uStep, 0.0, 1.0 / bloomA.h);
-            gl.drawArrays(gl.TRIANGLES, 0, 3);
+            if (useBloom && bloomA && bloomB) {
+                // Bloom horizontal pass
+                gl.useProgram(progBlur);
+                gl.bindFramebuffer(gl.FRAMEBUFFER, bloomA.fbo);
+                gl.viewport(0, 0, bloomA.w, bloomA.h);
+                gl.activeTexture(gl.TEXTURE0);
+                gl.bindTexture(gl.TEXTURE_2D, sceneFbo.tex);
+                gl.uniform1i(BU.uTex, 0);
+                gl.uniform2f(BU.uStep, 1.0 / bloomA.w, 0.0);
+                gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+                // Bloom vertical pass
+                gl.bindFramebuffer(gl.FRAMEBUFFER, bloomB.fbo);
+                gl.bindTexture(gl.TEXTURE_2D, bloomA.tex);
+                gl.uniform2f(BU.uStep, 0.0, 1.0 / bloomA.h);
+                gl.drawArrays(gl.TRIANGLES, 0, 3);
+            }
 
             // Final composite to screen
             gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -1114,8 +1140,9 @@
             gl.bindTexture(gl.TEXTURE_2D, sceneFbo.tex);
             gl.uniform1i(CU.uSharp, 0);
             gl.activeTexture(gl.TEXTURE1);
-            gl.bindTexture(gl.TEXTURE_2D, bloomB.tex);
+            gl.bindTexture(gl.TEXTURE_2D, (useBloom && bloomB) ? bloomB.tex : sceneFbo.tex);
             gl.uniform1i(CU.uBloom, 1);
+            gl.uniform1f(CU.uBloomWeight, useBloom ? 0.42 : 0.0);
             gl.uniform1f(CU.uLight, lightMix);
             // Softly calm the background glow when reading the workspace articles
             const dimFactor = lerp(1.0, 0.34, clamp(outsideRatio * 1.4, 0, 1));
@@ -1187,7 +1214,7 @@
     }
 
     /* ----------------------------------------------------------------------
-       6. Single Unified rAF Loop
+       6. Single Unified rAF Loop (Cached Metrics + Mobile Idle Sleep)
        ---------------------------------------------------------------------- */
     const draw = initWebGL2() || init2DFallback();
     const tStart = performance.now();
@@ -1199,24 +1226,70 @@
     let ptrTX = 0;
     let ptrTY = 0;
 
-    window.addEventListener("pointermove", (e) => {
-        ptrTX = (e.clientX / Math.max(window.innerWidth, 1)) * 2 - 1;
-        ptrTY = -((e.clientY / Math.max(window.innerHeight, 1)) * 2 - 1);
+    if (!isMobile) {
+        window.addEventListener("pointermove", (e) => {
+            ptrTX = (e.clientX / Math.max(window.innerWidth, 1)) * 2 - 1;
+            ptrTY = -((e.clientY / Math.max(window.innerHeight, 1)) * 2 - 1);
+        }, { passive: true });
+    }
+
+    // Cache layout metrics outside rAF to prevent forced synchronous layout during scroll
+    let trackTopDoc = 0;
+    let trackScrollable = 1;
+    let trackBottomDoc = 1;
+    let cachedVh = Math.max(1, window.innerHeight);
+    let lastMetricsW = 0;
+
+    function measureTrack(force) {
+        const nextW = window.innerWidth;
+        const nextH = window.innerHeight;
+        if (!force && isMobile && lastMetricsW === nextW && Math.abs(nextH - cachedVh) < 160) {
+            return;
+        }
+        lastMetricsW = nextW;
+        cachedVh = Math.max(1, nextH);
+        const rect = trackEl.getBoundingClientRect();
+        trackTopDoc = rect.top + window.scrollY;
+        const trackH = trackEl.offsetHeight;
+        trackScrollable = Math.max(1, trackH - cachedVh);
+        trackBottomDoc = trackTopDoc + trackH;
+    }
+
+    measureTrack(true);
+    window.addEventListener("resize", () => {
+        measureTrack(false);
+        wakeLoop();
     }, { passive: true });
 
     function computeScrollGoal() {
-        const rect = trackEl.getBoundingClientRect();
-        const scrollable = Math.max(1, trackEl.offsetHeight - window.innerHeight);
-        const progress = clamp(-rect.top / scrollable, 0, 1);
-        const pastPx = Math.max(0, -rect.bottom + window.innerHeight * 0.25);
-        const outsideRatio = clamp(pastPx / Math.max(window.innerHeight * 0.75, 1), 0, 1);
+        const sy = window.scrollY || window.pageYOffset || 0;
+        const progress = clamp((sy - trackTopDoc) / trackScrollable, 0, 1);
+        const pastPx = Math.max(0, sy - (trackBottomDoc - cachedVh * 0.25));
+        const outsideRatio = clamp(pastPx / Math.max(cachedVh * 0.75, 1), 0, 1);
         return { goal: progress * 18, outsideRatio };
     }
 
     const init = computeScrollGoal();
     sSm = init.goal;
+    let rafId = 0;
+
+    function wakeLoop() {
+        if (!rafId) {
+            lastNow = performance.now();
+            rafId = window.requestAnimationFrame(tick);
+        }
+    }
+
+    window.addEventListener("scroll", wakeLoop, { passive: true });
+    if ("MutationObserver" in window) {
+        new MutationObserver(wakeLoop).observe(document.documentElement, {
+            attributes: true,
+            attributeFilter: ["data-theme"],
+        });
+    }
 
     function tick(now) {
+        rafId = 0;
         const dt = Math.min(64, Math.max(1, now - lastNow));
         lastNow = now;
         const introSec = (now - tStart) * 0.001;
@@ -1225,23 +1298,32 @@
         if (reducedMotion) {
             sSm = goal;
         } else {
-            sSm += (goal - sSm) * (1 - Math.exp(-dt / 140));
+            const smoothTau = isMobile ? 45 : 135;
+            sSm += (goal - sSm) * (1 - Math.exp(-dt / smoothTau));
         }
 
         const tau = scrollToTau(sSm);
         const targetLight = document.documentElement.dataset.theme === "light" ? 1 : 0;
-        lightMix += (targetLight - lightMix) * (reducedMotion ? 1 : 0.14);
-        ptrX += (ptrTX - ptrX) * 0.08;
-        ptrY += (ptrTY - ptrY) * 0.08;
+        lightMix += (targetLight - lightMix) * (reducedMotion ? 1 : 0.16);
+        if (!isMobile) {
+            ptrX += (ptrTX - ptrX) * 0.08;
+            ptrY += (ptrTY - ptrY) * 0.08;
+        }
 
         updateDom(tau, introSec, outsideRatio, goal);
         if (!document.hidden) {
             draw(tau, introSec, introSec, ptrX, ptrY, lightMix, outsideRatio);
         }
-        window.requestAnimationFrame(tick);
+
+        // On mobile, pause WebGL loop once user is reading the article workspace so native scrolling runs at full 60/120fps
+        const settled = Math.abs(sSm - goal) < 0.015 && Math.abs(lightMix - targetLight) < 0.005;
+        if (isMobile && outsideRatio >= 0.98 && settled) {
+            return;
+        }
+        rafId = window.requestAnimationFrame(tick);
     }
 
     document.documentElement.classList.add("cinema-active");
     updateDom(scrollToTau(sSm), reducedMotion ? 10 : 0.05, init.outsideRatio, init.goal);
-    window.requestAnimationFrame(tick);
+    wakeLoop();
 })();

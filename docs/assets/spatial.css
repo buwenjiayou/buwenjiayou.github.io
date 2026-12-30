@@ -3469,7 +3469,7 @@ html:not([data-theme="dark"]) .cinema-stage::before {
 
 @media (max-width: 820px) {
     .cinema-track {
-        height: 210vh;
+        height: 195svh;
     }
 
     .cinema-stage::before {
@@ -3504,11 +3504,94 @@ html:not([data-theme="dark"]) .cinema-stage::before {
 
     .workspace-shell {
         width: calc(100% - 22px);
-        margin-top: -42vh;
+        margin-top: -36svh;
     }
 
     .cinema-scroll-hint {
         bottom: 18px;
+    }
+}
+
+/* Mobile & Touch GPU Compositing Optimization (Eliminates Scroll Jank) */
+@media (max-width: 820px), (hover: none) and (pointer: coarse) {
+    html {
+        scroll-behavior: auto;
+    }
+
+    body {
+        touch-action: pan-y;
+    }
+
+    /* Replace expensive live backdrop-filter blur over animated WebGL canvas with rich matte surfaces */
+    .glass-surface,
+    .post-card,
+    .filter-pill,
+    .neighbor-card,
+    .back-to-top,
+    .spatial-toast,
+    .telemetry-popover {
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+    }
+
+    html[data-theme="dark"] .glass-surface,
+    html[data-theme="dark"] .post-card,
+    html[data-theme="dark"] .neighbor-card,
+    html[data-theme="dark"] .back-to-top,
+    html[data-theme="dark"] .spatial-toast {
+        background: rgba(20, 16, 12, 0.90);
+    }
+
+    html:not([data-theme="dark"]) .glass-surface,
+    html:not([data-theme="dark"]) .post-card,
+    html:not([data-theme="dark"]) .neighbor-card,
+    html:not([data-theme="dark"]) .back-to-top,
+    html:not([data-theme="dark"]) .spatial-toast {
+        background: rgba(255, 252, 246, 0.92);
+    }
+
+    html[data-theme="dark"] .filter-pill {
+        background: rgba(26, 20, 14, 0.88);
+    }
+
+    html:not([data-theme="dark"]) .filter-pill {
+        background: rgba(255, 252, 246, 0.90);
+    }
+
+    .topbar,
+    body[data-page="home"] .topbar {
+        backdrop-filter: blur(8px) !important;
+        -webkit-backdrop-filter: blur(8px) !important;
+        background: rgba(18, 14, 10, 0.86) !important;
+    }
+
+    html:not([data-theme="dark"]) .topbar,
+    html:not([data-theme="dark"]) body[data-page="home"] .topbar {
+        background: rgba(255, 252, 246, 0.90) !important;
+    }
+
+    /* Release excess GPU compositor layers on touch screens */
+    .spotlight-card,
+    .magnetic,
+    .workspace-deck {
+        will-change: auto;
+        transform-style: flat;
+    }
+
+    .spotlight-card::before,
+    .spotlight-card::after {
+        display: none;
+    }
+
+    .spatial-orb {
+        animation: none !important;
+        will-change: auto;
+        filter: blur(42px);
+    }
+
+    .post-card {
+        content-visibility: auto;
+        contain-intrinsic-size: auto 220px;
     }
 }
 
